@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10151b">
+  <title>FULL THROTTLE — Street Racing</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --panel: rgba(15, 20, 27, .88);
+      --muted: #9ba8b5;
+      --lime: #c7ff49;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; overflow: hidden; background: #10151b; color: #f5f7f8; }
+    button, select { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    #renderCanvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
+    .grain { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .14; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.27' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+    .topbar { position: fixed; z-index: 3; top: 0; left: 0; right: 0; padding: 22px 34px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .brand { font-weight: 950; letter-spacing: .11em; font-size: 15px; }
+    .brand span { color: var(--lime); }
+    .top-label { color: #cbd2d9; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+    .screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 75px 20px 34px; background: linear-gradient(90deg, rgba(10,14,18,.89), rgba(10,14,18,.57) 58%, rgba(10,14,18,.2)); }
+    .screen.hidden { display: none; }
+    .menu { width: min(1050px, 100%); }
+    .eyebrow { color: var(--lime); text-transform: uppercase; font-weight: 800; font-size: 11px; letter-spacing: .24em; }
+    h1 { font-size: clamp(42px, 8vw, 92px); line-height: .87; letter-spacing: -.075em; margin: 13px 0 18px; max-width: 720px; text-transform: uppercase; }
+    h1 em { color: var(--lime); font-style: normal; }
+    .intro { max-width: 470px; color: #b6c0c9; line-height: 1.65; font-size: 14px; margin-bottom: 25px; }
+    .setup { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(290px, 1.4fr); gap: 18px; max-width: 740px; }
+    .field { background: var(--panel); border: 1px solid rgba(255,255,255,.12); padding: 15px; }
+    .field-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 10px; display: block; }
+    select { background: #1b232c; border: 1px solid #394550; border-radius: 0; color: white; width: 100%; padding: 11px 12px; }
+    .garage { display: flex; gap: 8px; flex-wrap: wrap; }
+    .car-choice { width: 36px; height: 30px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; position: relative; }
+    .car-choice::after { content: ""; position: absolute; inset: 8px 7px; background: rgba(10,14,18,.72); border-radius: 4px; }
+    .car-choice.active { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
+    .primary { border: 0; color: #11170a; font-weight: 950; letter-spacing: .12em; padding: 16px 27px; background: var(--lime); text-transform: uppercase; transition: transform .18s, filter .18s; }
+    .primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    .hint { color: #abb5be; font-size: 11px; }
+    .controls { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 24px; color: #bac4ce; font-size: 11px; }
+    kbd { border: 1px solid #69737d; padding: 3px 6px; border-radius: 3px; color: white; background: rgba(255,255,255,.06); font-size: 10px; }
+    #hud { position: fixed; z-index: 2; inset: 0; pointer-events: none; display: none; }
+    #hud.visible { display: block; }
+    .hud-card { background: var(--panel); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); }
+    .speed-card { position: absolute; left: 28px; bottom: 25px; padding: 14px 20px 12px; min-width: 155px; }
+    .speed-line { display: flex; align-items: baseline; gap: 8px; }
+    .speed { font-size: 52px; font-weight: 900; line-height: .95; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+    .unit { font-size: 10px; color: var(--muted); letter-spacing: .15em; }
+    .gear { color: var(--lime); font-weight: 900; font-size: 13px; letter-spacing: .12em; margin-top: 8px; }
+    .race-card { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); padding: 11px 18px; text-align: center; min-width: 170px; }
+    .race-stat { font-size: 19px; font-weight: 850; }
+    .race-label { font-size: 9px; color: var(--muted); letter-spacing: .18em; text-transform: uppercase; margin-top: 3px; }
+    .right-stack { position: absolute; right: 24px; top: 76px; width: 180px; }
+    .position-card { padding: 12px 15px; }
+    .position { font-size: 27px; font-weight: 950; color: var(--lime); }
+    .leaderboard { padding: 12px 15px; margin-top: 8px; }
+    .leader-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #bdc7d0; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .leader-row:last-child { border-bottom: 0; }
+    .leader-row.player { color: var(--lime); font-weight: 800; }
+    .race-controls { position: absolute; top: 22px; right: 24px; pointer-events: auto; }
+    .quiet-button { background: var(--panel); border: 1px solid rgba(255,255,255,.18); padding: 9px 13px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    .quiet-button:hover { border-color: var(--lime); }
+    .countdown { position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); font-size: clamp(70px, 14vw, 150px); font-weight: 1000; letter-spacing: -.08em; color: var(--lime); text-shadow: 0 5px 35px rgba(0,0,0,.4); }
+    .touch-controls { position: absolute; bottom: 22px; right: 22px; display: none; gap: 8px; pointer-events: auto; }
+    .touch-controls button { width: 58px; height: 58px; background: rgba(14,20,25,.75); border: 1px solid rgba(255,255,255,.3); border-radius: 8px; font-size: 20px; touch-action: none; }
+    @media (pointer: coarse) { .touch-controls { display: flex; } .controls { display: none; } }
+    @media (max-width: 600px) {
+      .topbar { padding: 17px 18px; }
+      .screen { padding: 72px 18px 22px; background: rgba(10,14,18,.65); overflow-y: auto; }
+      .setup { grid-template-columns: 1fr; gap: 10px; }
+      .field { padding: 11px; }
+      .intro { font-size: 13px; margin-bottom: 17px; }
+      .actions { margin-top: 13px; }
+      .speed-card { left: 12px; bottom: 13px; min-width: 115px; padding: 10px 13px; }
+      .speed { font-size: 40px; }
+      .right-stack { right: 10px; top: 67px; width: 145px; }
+      .race-card { top: 15px; min-width: 125px; padding: 8px 12px; }
+      .race-controls { right: 10px; top: 15px; }
+      .leaderboard { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="renderCanvas" aria-label="3D racing game"></canvas>
+  <div class="grain"></div>
+  <header class="topbar">
+    <div class="brand">FULL<span>THROTTLE</span></div>
+    <div class="top-label">Night run · Neon coast</div>
+  </header>
+
+  <section id="menu" class="screen">
+    <div class="menu">
+      <div class="eyebrow">Street racing // Season 01</div>
+      <h1>Own the<br><em>night.</em></h1>
+      <p class="intro">Pick your ride, hit the circuit, and race a field of AI drivers. Bring a friend for a local two-player showdown. Your transmission shifts automatically as you build speed.</p>
+      <div class="setup">
+        <div class="field">
+          <label class="field-label" for="raceMode">Race mode</label>
+          <select id="raceMode">
+            <option value="bots">Race the bots · 6 drivers</option>
+            <option value="local">Local duel · 2 players + bots</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="field-label">Choose your car</span>
+          <div class="garage" id="garage"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="startButton" class="primary">Start your engine →</button>
+        <span class="hint">Online multiplayer needs a game server; local two-player is ready now.</span>
+      </div>
+      <div class="controls">
+        <span><kbd>W</kbd> accelerate · local P2 <kbd>↑</kbd></span>
+        <span><kbd>S</kbd> brake · local P2 <kbd>↓</kbd></span>
+        <span><kbd>A</kbd> <kbd>D</kbd> steer · local P2 <kbd>←</kbd> <kbd>→</kbd></span>
+        <span><kbd>ESC</kbd> garage</span>
+      </div>
+    </div>
+  </section>
+
+  <div id="hud">
+    <div class="race-card hud-card"><div class="race-stat" id="lapDisplay">LAP 1 / 3</div><div class="race-label" id="timerDisplay">00:00.0</div></div>
+    <div class="right-stack">
+      <div class="position-card hud-card"><span class="field-label">Race position</span><div class="position" id="positionDisplay">1 / 6</div></div>
+      <div class="leaderboard hud-card" id="leaderboard"></div>
+    </div>
+    <div class="speed-card hud-card"><div class="speed-line"><span class="speed" id="speedDisplay">0</span><span class="unit">KM/H</span></div><div class="gear" id="gearDisplay">N · IDLE</div></div>
+    <button id="garageButton" class="quiet-button race-controls">← Garage <kbd>ESC</kbd></button>
+    <div id="countdown" class="countdown"></div>
+    <div class="touch-controls">
+      <button data-control="left" aria-label="Steer left">←</button>
+      <button data-control="right" aria-label="Steer right">→</button>
+      <button data-control="brake" aria-label="Brake">▼</button>
+      <button data-control="accelerate" aria-label="Accelerate">▲</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("renderCanvas");
+      const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+      const scene = new BABYLON.Scene(engine);
+      scene.clearColor = new BABYLON.Color4(0.035, 0.055, 0.075, 1);
+      scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
+      scene.fogDensity = 0.006;
+      scene.fogColor = new BABYLON.Color3(0.035, 0.055, 0.075);
+
+      const TRACK_A = 60;
+      const TRACK_B = 38;
+      const ROAD_WIDTH = 15;
+      const TRACK_LENGTH = 2 * Math.PI * Math.sqrt((TRACK_A * TRACK_A + TRACK_B * TRACK_B) / 2);
+      const LAPS = 3;
+      const carSpecs = [
+        { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03 },
+        { name: "NIGHTFALL", color: "#ff4f67", maxSpeed: 238, accel: .93, handling: .94 },
+        { name: "AZURE RS", color: "#36b9ff", maxSpeed: 231, accel: .98, handling: 1.05 },
+        { name: "EMBER", color: "#ff9d38", maxSpeed: 218, accel: 1.12, handling: 1.08 },
+        { name: "PHANTOM", color: "#b987ff", maxSpeed: 244, accel: .9, handling: .91 },
+        { name: "ICEBREAKER", color: "#eef4f7", maxSpeed: 228, accel: 1.01, handling: .99 },
+        { name: "TURBO MINT", color: "#4bffc2", maxSpeed: 222, accel: 1.08, handling: 1.02 },
+        { name: "SOLAR FLARE", color: "#ffdc47", maxSpeed: 235, accel: .97, handling: .97 }
+      ];
+      const keys = new Set();
+      const touch = new Set();
+      const drivers = [];
+      let selectedCar = 0;
+      let raceMode = "bots";
+      let raceStartedAt = 0;
+      let raceState = "menu";
+      let countdownAt = 0;
+      let finished = false;
+
+      const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, 1.12, 35, BABYLON.Vector3.Zero(), scene);
+      camera.lowerRadiusLimit = 23;
+      camera.upperRadiusLimit = 43;
+      camera.lowerBetaLimit = .78;
+      camera.upperBetaLimit = 1.32;
+      camera.attachControl(canvas, true);
+
+      const hemi = new BABYLON.HemisphericLight("ambient", new BABYLON.Vector3(0, 1, 0), scene);
+      hemi.intensity = .72;
+      const keyLight = new BABYLON.DirectionalLight("moon", new BABYLON.Vector3(-.5, -1, .4), scene);
+      keyLight.position = new BABYLON.Vector3(40, 70, -35);
+      keyLight.intensity = 1.1;
+      const glow = new BABYLON.GlowLayer("neon-glow", scene);
+      glow.intensity = .3;
+
+      const color = (hex) => BABYLON.Color3.FromHexString(hex);
+      const material = (name, hex, metallic = 0, roughness = .6, emissive = false) => {
+        const mat = new BABYLON.StandardMaterial(name, scene);
+        mat.diffuseColor = color(hex);
+        mat.specularColor = new BABYLON.Color3(metallic, metallic, metallic);
+        mat.specularPower = 64;
+        mat.alpha = 1;
+        if (emissive) mat.emissiveColor = color(hex).scale(.65);
+        return mat;
+      };
+
+      const grassMat = material("deep-green", "#132c31", 0, 1);
+      const roadMat = material("asphalt", "#292e35", 0, .95);
+      const lineMat = material("lane-glow", "#d9f3c1", 0, .6, true);
+      const outerGlow = material("outer-neon", "#35d9cb", 0, .6, true);
+      const innerGlow = material("inner-neon", "#ff4a78", 0, .6, true);
+      const wallMat = material("barrier", "#59636a", 0, .8);
+      const darkMat = material("tire-rubber", "#101317", 0, .95);
+      const glassMat = material("glass", "#172b37", .6, .25);
+      const metalMat = material("metal", "#b9c4cb", .7, .3);
+      const headlightMat = material("headlight", "#e7fff0", 0, .3, true);
+
+      const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 420, height: 300 }, scene);
+      ground.position.y = -.48;
+      ground.material = grassMat;
+
+      function ovalRing(name, innerOffset, outerOffset, y, mat, segments = 240) {
+        const positions = [], indices = [];
+        for (let i = 0; i <= segments; i++) {
+          const angle = i / segments * Math.PI * 2;
+          const cos = Math.cos(angle), sin = Math.sin(angle);
+          positions.push(cos * (TRACK_A + innerOffset), y, sin * (TRACK_B + innerOffset));
+          positions.push(cos * (TRACK_A + outerOffset), y, sin * (TRACK_B + outerOffset));
+          if (i < segments) {
+            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
+            indices.push(a, c, b, b, c, d);
+          }
+        }
+        const mesh = new BABYLON.Mesh(name, scene);
+        const vertexData = new BABYLON.VertexData();
+        vertexData.positions = positions;
+        vertexData.indices = indices;
+        const normals = [];
+        BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+        vertexData.normals = normals;
+        vertexData.applyToMesh(mesh);
+        mesh.material = mat;
+        return mesh;
+      }
+
+      ovalRing("road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.22, roadMat);
+      ovalRing("road-shoulder", -ROAD_WIDTH / 2 - 1.4, -ROAD_WIDTH / 2, -.2, wallMat);
+      ovalRing("road-shoulder-outer", ROAD_WIDTH / 2, ROAD_WIDTH / 2 + 1.4, -.2, wallMat);
+      ovalRing("outer-edge", ROAD_WIDTH / 2 + 1.2, ROAD_WIDTH / 2 + 1.55, -.16, outerGlow);
+      ovalRing("inner-edge", -ROAD_WIDTH / 2 - 1.55, -ROAD_WIDTH / 2 - 1.2, -.16, innerGlow);
+      ovalRing("lane-stripe", -.16, .16, -.18, lineMat);
+
+      function trackPoint(t, offset = 0) {
+        const angle = t * Math.PI * 2;
+        const x = TRACK_A * Math.cos(angle);
+        const z = TRACK_B * Math.sin(angle);
+        const dx = -TRACK_A * Math.sin(angle);
+        const dz = TRACK_B * Math.cos(angle);
+        const length = Math.hypot(dx, dz) || 1;
+        return { x: x + dz / length * offset, z: z - dx / length * offset, yaw: Math.atan2(-dx, -dz) };
+      }
+
+      const dashMat = material("dash", "#bac6c9", 0, .7, true);
+      for (let i = 0; i < 80; i++) {
+        const t = i / 80;
+        const p = trackPoint(t);
+        const dash = BABYLON.MeshBuilder.CreateBox("dash-" + i, { width: .18, height: .035, depth: 1.7 }, scene);
+        dash.position.set(p.x, -.14, p.z);
+        dash.rotation.y = p.yaw;
+        dash.material = dashMat;
+      }
+
+      function makeCar(name, hex, scale = 1) {
+        const root = new BABYLON.TransformNode(name, scene);
+        const bodyMat = material(name + "-paint", hex, .45, .32);
+        const body = BABYLON.MeshBuilder.CreateBox(name + "-body", { width: 2.25 * scale, height: .62 * scale, depth: 4.25 * scale }, scene);
+        body.parent = root;
+        body.position.y = .63 * scale;
+        body.material = bodyMat;
+
+        const hood = BABYLON.MeshBuilder.CreateBox(name + "-hood", { width: 1.98 * scale, height: .12 * scale, depth: 1.2 * scale }, scene);
+        hood.parent = root;
+        hood.position.set(0, .97 * scale, -1.32 * scale);
+        hood.material = bodyMat;
+
+        const cabin = BABYLON.MeshBuilder.CreateBox(name + "-cabin", { width: 1.68 * scale, height: .68 * scale, depth: 1.95 * scale }, scene);
+        cabin.parent = root;
+        cabin.position.set(0, 1.18 * scale, .28 * scale);
+        cabin.material = glassMat;
+
+        const roof = BABYLON.MeshBuilder.CreateBox(name + "-roof", { width: 1.55 * scale, height: .1 * scale, depth: .85 * scale }, scene);
+        roof.parent = root;
+        roof.position.set(0, 1.54 * scale, .28 * scale);
+        roof.material = bodyMat;
+
+        for (const x of [-1, 1]) {
+          for (const z of [-1, 1]) {
+            const wheel = BABYLON.MeshBuilder.CreateCylinder(name + "-wheel", { diameter: .86 * scale, height: .34 * scale, tessellation: 16 }, scene);
+            wheel.parent = root;
+            wheel.rotation.z = Math.PI / 2;
+            wheel.position.set(x * 1.08 * scale, .42 * scale, z * 1.34 * scale);
+            wheel.material = darkMat;
+          }
+        }
+
+        for (const x of [-.68, .68]) {
+          const lamp = BABYLON.MeshBuilder.CreateBox(name + "-lamp", { width: .38 * scale, height: .12 * scale, depth: .12 * scale }, scene);
+          lamp.parent = root;
+          lamp.position.set(x * scale, .75 * scale, -2.13 * scale);
+          lamp.material = headlightMat;
+        }
+        root.metadata = { paintMaterial: bodyMat };
+        return root;
+      }
+
+      function addCity() {
+        let seed = 62031;
+        const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const buildingMats = ["#25333d", "#29383f", "#343849", "#203c3d"].map((c, i) => material("building-" + i, c, .1, .9));
+        for (let i = 0; i < 95; i++) {
+          const angle = random() * Math.PI * 2;
+          const radius = 77 + random() * 48;
+          const w = 3 + random() * 9;
+          const d = 3 + random() * 9;
+          const h = 5 + random() * 28;
+          const building = BABYLON.MeshBuilder.CreateBox("tower-" + i, { width: w, height: h, depth: d }, scene);
+          building.position.set(Math.cos(angle) * radius, h / 2 - .45, Math.sin(angle) * radius);
+          building.material = buildingMats[Math.floor(random() * buildingMats.length)];
+          if (i % 3 === 0) {
+            const sign = BABYLON.MeshBuilder.CreateBox("sign-" + i, { width: w * .62, height: .16, depth: .08 }, scene);
+            sign.position.set(building.position.x, building.position.y + h * .12, building.position.z);
+            sign.material = i % 2 ? innerGlow : outerGlow;
+          }
+        }
+        for (let i = 0; i < 52; i++) {
+          const angle = i / 52 * Math.PI * 2;
+          const point = trackPoint(angle / (Math.PI * 2), 11.6);
+          const pole = BABYLON.MeshBuilder.CreateCylinder("lamp-pole-" + i, { height: 5.2, diameter: .12 }, scene);
+          pole.position.set(point.x, 2.45, point.z);
+          pole.material = wallMat;
+          const lamp = BABYLON.MeshBuilder.CreateSphere("lamp-head-" + i, { diameter: .46, segments: 8 }, scene);
+          lamp.position.set(point.x, 5.1, point.z);
+          lamp.material = i % 2 ? innerGlow : outerGlow;
+        }
+      }
+      addCity();
+
+      const garage = document.getElementById("garage");
+      carSpecs.forEach((car, index) => {
+        const button = document.createElement("button");
+        button.className = "car-choice" + (index === selectedCar ? " active" : "");
+        button.style.background = car.color;
+        button.title = `${car.name} · ${car.maxSpeed} km/h`;
+        button.setAttribute("aria-label", `Choose ${car.name}`);
+        button.addEventListener("click", () => {
+          selectedCar = index;
+          garage.querySelectorAll(".car-choice").forEach((el, i) => el.classList.toggle("active", i === index));
+        });
+        garage.appendChild(button);
+      });
+
+      function makeDriver({ name, specIndex, progress, lane, isPlayer = false, playerTwo = false, skill = .78 }) {
+        const spec = carSpecs[specIndex % carSpecs.length];
+        const mesh = makeCar(name, isPlayer ? spec.color : spec.color, isPlayer ? .9 : .77);
+        const driver = { name, spec, mesh, progress, lane, speed: 0, isPlayer, playerTwo, skill, finished: false, finishTime: 0, gear: 1 };
+        drivers.push(driver);
+        return driver;
+      }
+
+      function updateDriverMesh(driver) {
+        const point = trackPoint(driver.progress, driver.lane);
+        driver.mesh.position.set(point.x, -.05, point.z);
+        driver.mesh.rotation.y = point.yaw;
+      }
+
+      function resetRace() {
+        drivers.forEach((driver) => {
+          driver.mesh.dispose(false, false);
+          driver.mesh.metadata.paintMaterial.dispose();
+        });
+        drivers.length = 0;
+        raceMode = document.getElementById("raceMode").value;
+        makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, progress: .012, lane: raceMode === "local" ? 2.5 : 0, isPlayer: true });
+        if (raceMode === "local") makeDriver({ name: "PLAYER 2", specIndex: 2, progress: 0, lane: -2.5, isPlayer: true, playerTwo: true });
+        const botCount = raceMode === "local" ? 4 : 5;
+        const used = new Set([selectedCar, 2]);
+        for (let i = 0; i < botCount; i++) {
+          let spec = (i + 1) % carSpecs.length;
+          while (used.has(spec)) spec = (spec + 1) % carSpecs.length;
+          used.add(spec);
+          makeDriver({
+            name: ["NOVA", "KRYPT", "RUSH", "ECHO", "BLAZE"][i],
+            specIndex: spec,
+            progress: -.016 * (i + 1),
+            lane: (i % 2 ? -1 : 1) * (1.2 + (i % 3) * .8),
+            skill: .75 + (i % 3) * .07
+          });
+        }
+        drivers.forEach(updateDriverMesh);
+      }
+
+      const menu = document.getElementById("menu");
+      const hud = document.getElementById("hud");
+      const countdown = document.getElementById("countdown");
+      const gearDisplay = document.getElementById("gearDisplay");
+      const speedDisplay = document.getElementById("speedDisplay");
+      const leaderboard = document.getElementById("leaderboard");
+
+      function startRace() {
+        resetRace();
+        menu.classList.add("hidden");
+        hud.classList.add("visible");
+        raceState = "countdown";
+        finished = false;
+        countdown.style.fontSize = "";
+        countdownAt = performance.now();
+        raceStartedAt = countdownAt + 3500;
+        countdown.textContent = "3";
+        updateLeaderboard();
+      }
+
+      function showGarage() {
+        raceState = "menu";
+        hud.classList.remove("visible");
+        menu.classList.remove("hidden");
+      }
+
+      document.getElementById("startButton").addEventListener("click", startRace);
+      document.getElementById("garageButton").addEventListener("click", showGarage);
+      document.addEventListener("keydown", (event) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+        keys.add(event.key.toLowerCase());
+        if (event.key === "Escape") showGarage();
+      });
+      document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+      document.querySelectorAll(".touch-controls button").forEach((button) => {
+        const control = button.dataset.control;
+        button.addEventListener("pointerdown", (event) => { event.preventDefault(); touch.add(control); });
+        for (const eventName of ["pointerup", "pointercancel", "pointerleave"]) {
+          button.addEventListener(eventName, () => touch.delete(control));
+        }
+      });
+
+      function getInput(driver) {
+        const leftKey = driver.playerTwo ? "arrowleft" : "a";
+        const rightKey = driver.playerTwo ? "arrowright" : "d";
+        const accelKey = driver.playerTwo ? "arrowup" : "w";
+        const brakeKey = driver.playerTwo ? "arrowdown" : "s";
+        if (driver.playerTwo) return { steer: (keys.has(leftKey) ? 1 : 0) - (keys.has(rightKey) ? 1 : 0), throttle: keys.has(accelKey), brake: keys.has(brakeKey) };
+        const sharedKeyboard = raceMode !== "local";
+        return {
+          steer: (keys.has(leftKey) || touch.has("left") ? 1 : 0) - (keys.has(rightKey) || touch.has("right") ? 1 : 0),
+          throttle: keys.has(accelKey) || (sharedKeyboard && keys.has("arrowup")) || touch.has("accelerate"),
+          brake: keys.has(brakeKey) || (sharedKeyboard && keys.has("arrowdown")) || touch.has("brake")
+        };
+      }
+
+      function shiftGear(driver) {
+        const speed = driver.speed;
+        const thresholds = [0, 32, 63, 96, 133, 171];
+        let gear = 1;
+        for (let i = 1; i < thresholds.length; i++) if (speed >= thresholds[i]) gear = i + 1;
+        driver.gear = gear;
+        return gear;
+      }
+
+      function updateLeaderboard() {
+        const ranked = [...drivers].sort((a, b) => b.progress - a.progress);
+        const playerRank = ranked.findIndex((driver) => driver.isPlayer && !driver.playerTwo) + 1;
+        document.getElementById("positionDisplay").textContent = `${playerRank} / ${drivers.length}`;
+        leaderboard.innerHTML = ranked.map((driver, index) => {
+          const label = driver.playerTwo ? "PLAYER 2" : driver.name;
+          const playerClass = driver.isPlayer ? " player" : "";
+          return `<div class="leader-row${playerClass}"><span>${index + 1}. ${label}</span><span>${Math.max(0, Math.floor(driver.progress * LAPS * 100))}%</span></div>`;
+        }).join("");
+        const player = drivers.find((driver) => driver.isPlayer && !driver.playerTwo);
+        const lap = Math.min(LAPS, Math.floor(Math.max(0, player.progress) * LAPS) + 1);
+        document.getElementById("lapDisplay").textContent = `LAP ${lap} / ${LAPS}`;
+      }
+
+      function updateRace(dt, now) {
+        if (raceState === "countdown") {
+          const elapsed = now - countdownAt;
+          countdown.textContent = elapsed < 1000 ? "3" : elapsed < 2000 ? "2" : elapsed < 3000 ? "1" : "GO!";
+          if (elapsed > 3700) { raceState = "racing"; countdown.textContent = ""; }
+          return;
+        }
+        if (raceState !== "racing") return;
+        const elapsed = Math.max(0, now - raceStartedAt);
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor(elapsed / 1000) % 60;
+        const tenths = Math.floor(elapsed / 100) % 10;
+        document.getElementById("timerDisplay").textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+
+        for (const driver of drivers) {
+          if (driver.finished) continue;
+          if (driver.isPlayer) {
+            const input = getInput(driver);
+            const handling = driver.spec.handling;
+            if (input.throttle) driver.speed += driver.spec.accel * 50 * dt;
+            else driver.speed -= 17 * dt;
+            if (input.brake) driver.speed -= 94 * dt;
+            driver.speed = Math.max(0, Math.min(driver.spec.maxSpeed, driver.speed));
+            const steeringScale = .06 + driver.speed / 3000;
+            driver.lane += input.steer * steeringScale * handling * dt * 60;
+            if (Math.abs(driver.lane) > ROAD_WIDTH * .44) {
+              driver.lane = Math.sign(driver.lane) * ROAD_WIDTH * .44;
+              driver.speed = Math.max(0, driver.speed - 22 * dt);
+            }
+          } else {
+            const target = 148 + driver.skill * 45 + Math.sin(now / 1700 + driver.progress * 28) * 7;
+            driver.speed += Math.min(target - driver.speed, 47 * dt);
+            driver.speed = Math.max(105, Math.min(driver.spec.maxSpeed * driver.skill, driver.speed));
+            driver.lane += Math.sin(now / 2200 + driver.progress * 14) * .1 * dt;
+            driver.lane = Math.max(-4.4, Math.min(4.4, driver.lane));
+          }
+
+          const gear = shiftGear(driver);
+          if (driver.isPlayer && !driver.playerTwo) {
+            speedDisplay.textContent = Math.round(driver.speed);
+            gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
+          }
+
+          const speedKmPerSecond = driver.speed / 3.6;
+          const distanceFraction = speedKmPerSecond * dt / TRACK_LENGTH;
+          driver.progress += distanceFraction;
+
+          for (const rival of drivers) {
+            if (rival === driver || Math.abs(rival.lane - driver.lane) > 2.2) continue;
+            if (Math.abs(rival.progress - driver.progress) < .0032) {
+              if (!driver.isPlayer && driver.progress < rival.progress) driver.speed *= .995;
+              if (driver.isPlayer) driver.speed = Math.max(0, driver.speed - 12 * dt);
+            }
+          }
+
+          if (driver.progress >= LAPS) {
+            driver.finished = true;
+            driver.finishTime = elapsed;
+            if (driver.isPlayer && !driver.playerTwo && !finished) {
+              finished = true;
+              countdown.textContent = "FINISH!";
+              countdown.style.fontSize = "clamp(54px, 10vw, 110px)";
+            }
+          }
+          updateDriverMesh(driver);
+        }
+        updateLeaderboard();
+
+        const leadPlayer = drivers.find((driver) => driver.isPlayer && !driver.playerTwo);
+        const point = trackPoint(leadPlayer.progress, leadPlayer.lane);
+        const lookAhead = trackPoint(leadPlayer.progress + .009, leadPlayer.lane);
+        camera.setTarget(new BABYLON.Vector3(point.x, .6, point.z));
+        camera.alpha = Math.atan2(point.x - lookAhead.x, point.z - lookAhead.z);
+      }
+
+      engine.runRenderLoop(() => {
+        const dt = Math.min(engine.getDeltaTime() / 1000, .04);
+        if (raceState === "racing" || raceState === "countdown") updateRace(dt, performance.now());
+        scene.render();
+      });
+      window.addEventListener("resize", () => engine.resize());
+      window.addEventListener("blur", () => { keys.clear(); touch.clear(); });
+    })();
+  </script>
+</body>
+</html>
