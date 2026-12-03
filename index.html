@@ -494,18 +494,18 @@
       fillLight.intensity = .35;
       fillLight.diffuse = new BABYLON.Color3(.4, .5, .7);
       const glow = new BABYLON.GlowLayer("neon-glow", scene);
-      glow.intensity = .55;
+      glow.intensity = christmasMode ? .3 : .55;
       const pipeline = new BABYLON.DefaultRenderingPipeline("city-post-process", true, scene, [camera]);
       pipeline.fxaaEnabled = true;
       pipeline.bloomEnabled = true;
-      pipeline.bloomWeight = .28;
-      pipeline.bloomKernel = 48;
+      pipeline.bloomWeight = christmasMode ? .12 : .28;
+      pipeline.bloomKernel = christmasMode ? 32 : 48;
       pipeline.bloomScale = 0.6;
       pipeline.imageProcessingEnabled = true;
       pipeline.imageProcessing.toneMappingEnabled = true;
       pipeline.imageProcessing.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-      pipeline.imageProcessing.exposure = 1.15;
-      pipeline.imageProcessing.contrast = 1.15;
+      pipeline.imageProcessing.exposure = christmasMode ? .95 : 1.15;
+      pipeline.imageProcessing.contrast = christmasMode ? 1.05 : 1.15;
       pipeline.imageProcessing.vignetteEnabled = true;
       pipeline.imageProcessing.vignetteWeight = 1.5;
 
@@ -1051,6 +1051,8 @@
       // --- STADIUM DECORATION ---
       const stadiumDecorations = [];
       const stadiumLights = [];
+      const stadiumRoot = new BABYLON.TransformNode("stadium-root", scene);
+      const stadiumScale = 3.6;
       function addStadium() {
         const firstMeshIndex = scene.meshes.length;
         const turfMat = material("stadium-grass", "#326b40", .02, .94);
@@ -1070,13 +1072,13 @@
         ovalRing("stadium-concourse", 25, 34, -.02, structure, 288, bowlPoint).isPickable = false;
         ovalRing("stadium-outer-shell", 21, 25.2, 4.2, structure, 288, bowlPoint).isPickable = false;
 
-        const field = BABYLON.MeshBuilder.CreateGround("stadium-playing-field", { width: 148, height: 80 }, scene);
-        field.position.y = -.025;
+        const field = BABYLON.MeshBuilder.CreateGround("stadium-playing-field", { width: 148, height: 90 }, scene);
+        field.position.y = -.1;
         field.material = turfMat;
         field.isPickable = false;
         const mark = (name, width, depth, x, z) => {
           const mesh = BABYLON.MeshBuilder.CreateBox(name, { width, height: .035, depth }, scene);
-          mesh.position.set(x, .005, z);
+          mesh.position.set(x, -.095, z);
           mesh.material = fieldLineMat;
           mesh.isPickable = false;
         };
@@ -1088,13 +1090,13 @@
         for (const sign of [-1, 1]) {
           mark(`field-box-${sign}`, .26, 34, sign * 56, 0);
           const goal = BABYLON.MeshBuilder.CreateBox(`field-goal-${sign}`, { width: .3, height: 5, depth: 20 }, scene);
-          goal.position.set(sign * 76, 2.5, 0);
+          goal.position.set(sign * 76, 2.4, 0);
           goal.material = fieldLineMat;
           goal.isPickable = false;
         }
         const centerCircle = BABYLON.MeshBuilder.CreateTorus("field-center-circle", { diameter: 20, thickness: .28, tessellation: 64 }, scene);
         centerCircle.rotation.x = Math.PI / 2;
-        centerCircle.position.y = .03;
+        centerCircle.position.y = -.07;
         centerCircle.material = fieldLineMat;
         centerCircle.isPickable = false;
 
@@ -1175,9 +1177,10 @@
           lamp.material = floodlightMat;
           lamp.isPickable = false;
           const pointLight = new BABYLON.PointLight(`stadium-point-light-${angle}`, new BABYLON.Vector3(x, 24, z), scene);
-          pointLight.intensity = 440;
-          pointLight.range = 260;
+          pointLight.intensity = christmasMode ? 200 : 440;
+          pointLight.range = 260 * stadiumScale;
           pointLight.diffuse = color("#ffe7b0");
+          pointLight.parent = stadiumRoot;
           stadiumLights.push(pointLight);
         }
 
@@ -1193,7 +1196,8 @@
         stadiumDecorations.push(...scene.meshes.slice(firstMeshIndex));
       }
       addStadium();
-      stadiumDecorations.forEach(mesh => { mesh.isVisible = false; mesh.freezeWorldMatrix(); });
+      stadiumRoot.scaling.setAll(stadiumScale);
+      stadiumDecorations.forEach(mesh => { mesh.parent = stadiumRoot; mesh.isVisible = false; mesh.freezeWorldMatrix(); });
       stadiumLights.forEach(light => light.setEnabled(false));
 
       // --- CAR CREATION ---
