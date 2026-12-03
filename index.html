@@ -44,11 +44,18 @@
     .field-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .2em; margin-bottom: 8px; display: block; }
     select { background: #1b232c; border: 1px solid #394550; border-radius: 2px; color: white; width: 100%; padding: 10px 12px; outline: none; transition: border-color .2s; }
     select:focus { border-color: var(--lime); }
-    .garage { display: flex; gap: 8px; flex-wrap: wrap; }
-    .car-choice { width: 38px; height: 32px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; position: relative; transition: transform .15s, border-color .15s; }
-    .car-choice::after { content: ""; position: absolute; inset: 9px 8px; background: rgba(10,14,18,.72); border-radius: 4px; }
-    .car-choice:hover { transform: scale(1.05); border-color: var(--lime); }
-    .car-choice.active { outline: 2px solid var(--lime); outline-offset: 2px; }
+    .garage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .car-choice { min-width: 0; min-height: 55px; padding: 8px; display: flex; flex-direction: column; justify-content: center; gap: 3px; border: 1px solid rgba(255,255,255,.2); border-left: 3px solid var(--car-color, #fff); border-radius: 3px; text-align: left; background: rgba(255,255,255,.035); transition: transform .15s, border-color .15s, background .15s; }
+    .car-choice:hover, .car-choice.active { border-color: var(--lime); background: rgba(199,255,73,.09); }
+    .car-choice.active { outline: 1px solid var(--lime); outline-offset: 1px; }
+    .car-choice.locked { opacity: .68; }
+    .car-choice-name { overflow: hidden; color: #f5f7f8; font-size: 9px; font-weight: 900; letter-spacing: .08em; text-overflow: ellipsis; white-space: nowrap; }
+    .car-choice-meta { overflow: hidden; color: #aeb9c4; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+    .garage-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+    .garage-details { min-width: 0; color: #bac4ce; font-size: 10px; line-height: 1.5; }
+    .garage-details strong { color: var(--lime); }
+    .garage-wallet { margin-left: auto; color: var(--lime); font-size: 11px; font-weight: 900; letter-spacing: .08em; }
+    .buy-car-button:disabled { cursor: default; opacity: .55; }
     
     .showcase-button { border: 1px solid rgba(255,255,255,.25); background: rgba(15,20,27,.88); padding: 10px 14px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; transition: border-color .2s, color .2s; }
     .showcase-button:hover { border-color: var(--lime); color: var(--lime); }
@@ -159,7 +166,7 @@
     <div class="menu">
       <div class="eyebrow">Open world // California, seen from above</div>
       <h1>Own the<br><em>road.</em></h1>
-      <p class="intro">Cruise Pasadena on a real OpenStreetMap, then race through the Rose Bowl stadium or take on the winding rally stage. Pick your car and shift automatically as you hit the throttle.</p>
+      <p class="intro">Cruise Pasadena, race through the Rose Bowl, or tackle the winding rally stage. Earn credits, unlock cars, and put their different driving skills to work.</p>
       <div class="setup">
         <div class="field">
           <label class="field-label" for="raceMode">Race mode</label>
@@ -177,8 +184,15 @@
           </select>
         </div>
         <div class="field">
-          <span class="field-label">Choose your car</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="field-label">Car store · choose or unlock a ride</span>
+            <span class="garage-wallet" id="garageWallet" aria-live="polite"></span>
+          </div>
           <div class="garage" id="garage"></div>
+          <div class="garage-footer">
+            <div class="garage-details" id="garageDetails" aria-live="polite"></div>
+            <button id="buyCarButton" class="showcase-button buy-car-button" type="button"></button>
+          </div>
         </div>
       </div>
       <div class="actions">
@@ -250,20 +264,20 @@
     (() => {
       "use strict";
 
-      // --- ENHANCED CAR SPECS ---
       const carSpecs = [
-        { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03, drift: 0.95, mass: 1.0, grip: 0.95 },
-        { name: "NIGHTFALL", color: "#ff4f67", maxSpeed: 238, accel: .93, handling: .94, drift: 1.05, mass: 1.1, grip: 0.90 },
-        { name: "AZURE RS", color: "#36b9ff", maxSpeed: 231, accel: .98, handling: 1.05, drift: 0.92, mass: 0.95, grip: 1.05 },
-        { name: "EMBER", color: "#ff9d38", maxSpeed: 218, accel: 1.12, handling: 1.08, drift: 1.10, mass: 0.9, grip: 0.92 },
-        { name: "PHANTOM", color: "#b987ff", maxSpeed: 244, accel: .90, handling: .91, drift: 1.15, mass: 1.2, grip: 0.88 },
-        { name: "ICEBREAKER", color: "#eef4f7", maxSpeed: 228, accel: 1.01, handling: .99, drift: 0.88, mass: 1.05, grip: 1.02 },
-        { name: "TURBO MINT", color: "#4bffc2", maxSpeed: 222, accel: 1.08, handling: 1.02, drift: 1.02, mass: 0.92, grip: 1.0 },
-        { name: "SOLAR FLARE", color: "#ffdc47", maxSpeed: 235, accel: .97, handling: .97, drift: 0.98, mass: 1.0, grip: 0.98 }
+        { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03, drift: 0.95, mass: 1.0, grip: 0.95, price: 0, skill: "Balanced grip" },
+        { name: "NIGHTFALL", color: "#ff4f67", maxSpeed: 238, accel: .93, handling: .94, drift: 1.05, mass: 1.1, grip: 0.90, price: 1800, skill: "Top speed" },
+        { name: "AZURE RS", color: "#36b9ff", maxSpeed: 231, accel: .98, handling: 1.05, drift: 0.92, mass: 0.95, grip: 1.05, price: 2200, skill: "Cornering grip" },
+        { name: "EMBER", color: "#ff9d38", maxSpeed: 218, accel: 1.12, handling: 1.08, drift: 1.10, mass: 0.9, grip: 0.92, price: 2000, skill: "Launch and drift" },
+        { name: "PHANTOM", color: "#b987ff", maxSpeed: 244, accel: .90, handling: .91, drift: 1.15, mass: 1.2, grip: 0.88, price: 3000, skill: "High-speed drift" },
+        { name: "ICEBREAKER", color: "#eef4f7", maxSpeed: 228, accel: 1.01, handling: .99, drift: 0.88, mass: 1.05, grip: 1.02, price: 2600, skill: "Stable handling" },
+        { name: "TURBO MINT", color: "#4bffc2", maxSpeed: 222, accel: 1.08, handling: 1.02, drift: 1.02, mass: 0.92, grip: 1.0, price: 2400, skill: "Quick acceleration" },
+        { name: "SOLAR FLARE", color: "#ffdc47", maxSpeed: 235, accel: .97, handling: .97, drift: 0.98, mass: 1.0, grip: 0.98, price: 2800, skill: "All-round speed" }
       ];
 
       const canvas = document.getElementById("renderCanvas");
-      const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+      const engine = new BABYLON.Engine(canvas, true, { stencil: true });
+      engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
       const scene = new BABYLON.Scene(engine);
       scene.clearColor = new BABYLON.Color4(0.035, 0.055, 0.075, 1);
       scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
@@ -282,7 +296,29 @@
       const keys = new Set();
       const touch = new Set();
       const drivers = [];
-      let selectedCar = 0, raceMode = "free", selectedTrack = "stadium";
+      const garageStorageKey = "fullThrottleGarageV1";
+      let credits = 1600;
+      const ownedCars = new Set([0]);
+      try {
+        const savedGarage = JSON.parse(localStorage.getItem(garageStorageKey) || "null");
+        if (savedGarage && Number.isFinite(savedGarage.credits) && Array.isArray(savedGarage.ownedCars)) {
+          credits = Math.max(0, Math.floor(savedGarage.credits));
+          savedGarage.ownedCars.forEach(index => {
+            if (Number.isInteger(index) && index >= 0 && index < carSpecs.length) ownedCars.add(index);
+          });
+        }
+      } catch (error) {
+        console.warn("Saved garage data could not be read; using the starter garage.", error);
+      }
+      ownedCars.add(0);
+      function saveGarage() {
+        try {
+          localStorage.setItem(garageStorageKey, JSON.stringify({ credits, ownedCars: [...ownedCars] }));
+        } catch (error) {
+          console.warn("Garage progress could not be saved in this browser.", error);
+        }
+      }
+      let selectedCar = 0, showcaseCar = 0, raceMode = "free", selectedTrack = "stadium";
       let raceStartedAt = 0, raceState = "menu", countdownAt = 0, finished = false;
       let difficulty = 1.0; // difficulty scaling
 
@@ -292,6 +328,7 @@
       camera.upperRadiusLimit = 40;
       camera.lowerBetaLimit = .18;
       camera.upperBetaLimit = 1.38;
+      camera.inertia = 0;
       camera.attachControl(canvas, true);
 
       // --- LIGHTING ---
@@ -368,7 +405,7 @@
 
       // --- GROUND ---
       const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 2500, height: 2500 }, scene);
-      ground.position.y = -.62;
+      ground.position.y = -.055;
       ground.material = grassMat;
       ground.isPickable = false;
 
@@ -387,6 +424,60 @@
         let activeLoads = 0, lastCenterX = NaN, lastCenterY = NaN;
         const northWorldLimit = (mapY - .5) * metersPerTile;
         const southWorldLimit = (mapY - tileCount + .5) * metersPerTile;
+        const fallbackMapTexture = new BABYLON.DynamicTexture("offline-city-map", { width: 512, height: 512 }, scene, false);
+        const mapContext = fallbackMapTexture.getContext();
+        mapContext.fillStyle = "#c8d7bf";
+        mapContext.fillRect(0, 0, 512, 512);
+        let mapSeed = 347;
+        const mapRandom = () => {
+          mapSeed = (mapSeed * 16807) % 2147483647;
+          return mapSeed / 2147483647;
+        };
+        for (let i = 0; i < 80; i++) {
+          const x = 14 + mapRandom() * 480, y = 14 + mapRandom() * 480;
+          const width = 8 + mapRandom() * 34, height = 8 + mapRandom() * 28;
+          mapContext.fillStyle = ["#e8e3d6", "#dddccc", "#e2ddd0", "#d5d9c8"][i % 4];
+          mapContext.fillRect(x, y, width, height);
+        }
+        mapContext.strokeStyle = "#aebaa8";
+        mapContext.lineWidth = 19;
+        for (let x = 0; x <= 512; x += 78) {
+          mapContext.beginPath();
+          mapContext.moveTo(x, 0);
+          mapContext.lineTo(x + (x % 3 - 1) * 18, 512);
+          mapContext.stroke();
+        }
+        for (let y = 0; y <= 512; y += 86) {
+          mapContext.beginPath();
+          mapContext.moveTo(0, y);
+          mapContext.lineTo(512, y + (y % 3 - 1) * 14);
+          mapContext.stroke();
+        }
+        mapContext.strokeStyle = "#f4f0e5";
+        mapContext.lineWidth = 12;
+        for (let x = 0; x <= 512; x += 78) {
+          mapContext.beginPath();
+          mapContext.moveTo(x, 0);
+          mapContext.lineTo(x + (x % 3 - 1) * 18, 512);
+          mapContext.stroke();
+        }
+        for (let y = 0; y <= 512; y += 86) {
+          mapContext.beginPath();
+          mapContext.moveTo(0, y);
+          mapContext.lineTo(512, y + (y % 3 - 1) * 14);
+          mapContext.stroke();
+        }
+        mapContext.strokeStyle = "#f9e3a9";
+        mapContext.lineWidth = 7;
+        mapContext.beginPath();
+        mapContext.moveTo(0, 390);
+        mapContext.lineTo(180, 310);
+        mapContext.lineTo(330, 340);
+        mapContext.lineTo(512, 230);
+        mapContext.stroke();
+        fallbackMapTexture.update();
+        fallbackMapTexture.wrapU = BABYLON.Texture.CLAMP_ADDRESSMODE;
+        fallbackMapTexture.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
 
         const updateStatus = () => {
           let pending = 0, failed = 0;
@@ -396,7 +487,7 @@
           }
           status.textContent = pending
             ? `LOADING OPENSTREETMAP · ${pending} TILE${pending === 1 ? "" : "S"} REMAINING`
-            : failed ? `MAP TILE UNAVAILABLE · CHECK YOUR INTERNET CONNECTION` : "";
+            : failed ? `LIVE MAP UNAVAILABLE · SHOWING OFFLINE CITY MAP` : "";
         };
 
         const pumpQueue = () => {
@@ -416,12 +507,18 @@
           const source = record.sources[record.sourceIndex++];
           const texture = new BABYLON.Texture(source.url, scene, false, true, BABYLON.Texture.TRILINEAR_SAMPLINGMODE,
             () => {
-              if (!record.disposed) record.loaded = true;
+              if (!record.disposed) {
+                record.loaded = true;
+                record.material.diffuseTexture = texture;
+              }
               else { texture.dispose(); record.material.dispose(false, false); }
               record.loading = false; activeLoads--; updateStatus(); pumpQueue();
             },
             () => {
-              if (record.texture === texture) { record.material.emissiveTexture = null; texture.dispose(); }
+              if (record.texture === texture) {
+                record.material.diffuseTexture = fallbackMapTexture;
+                texture.dispose();
+              }
               if (record.disposed) { record.material.dispose(false, false); record.loading = false; activeLoads--; pumpQueue(); return; }
               loadNextSource(record);
             }
@@ -445,14 +542,18 @@
               if (tiles.has(key)) continue;
               const tileMaterial = new BABYLON.StandardMaterial(`street-map-tile-${tileX}-${tileY}`, scene);
               tileMaterial.disableLighting = true;
-              tileMaterial.emissiveColor = BABYLON.Color3.White();
-              tileMaterial.diffuseColor = BABYLON.Color3.Black();
+              tileMaterial.diffuseColor = BABYLON.Color3.White();
+              tileMaterial.diffuseTexture = fallbackMapTexture;
+              tileMaterial.specularColor = BABYLON.Color3.Black();
               const tile = BABYLON.MeshBuilder.CreateGround(`street-map-tile-${tileX}-${tileY}`, { width: metersPerTile, height: metersPerTile, subdivisions: 1 }, scene);
-              tile.position.set((tileX + .5 - mapX) * metersPerTile, -.53, (mapY - tileY - .5) * metersPerTile);
+              tile.position.set((tileX + .5 - mapX) * metersPerTile, -.05, (mapY - tileY - .5) * metersPerTile);
               tile.isPickable = false;
               const record = {
                 mesh: tile, material: tileMaterial, loaded: false, failed: false, loading: false, disposed: false, sourceIndex: 0,
-                sources: [{ url: `https://tile.openstreetmap.org/${MAP_ZOOM}/${tileX}/${tileY}.png` }]
+                sources: [
+                  { url: `https://tile.openstreetmap.org/${MAP_ZOOM}/${tileX}/${tileY}.png` },
+                  { url: `https://tile.openstreetmap.de/${MAP_ZOOM}/${tileX}/${tileY}.png` }
+                ]
               };
               tiles.set(key, record);
               requestQueue.push(record);
@@ -585,18 +686,18 @@
 
       // --- STADIUM TRACK ---
       const racewayMeshes = [];
-      racewayMeshes.push(ovalRing("road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.22, roadMat));
-      racewayMeshes.push(ovalRing("road-shoulder", -ROAD_WIDTH / 2 - 1.4, -ROAD_WIDTH / 2, -.2, wallMat));
-      racewayMeshes.push(ovalRing("road-shoulder-outer", ROAD_WIDTH / 2, ROAD_WIDTH / 2 + 1.4, -.2, wallMat));
-      racewayMeshes.push(ovalRing("outer-edge", ROAD_WIDTH / 2 + 1.2, ROAD_WIDTH / 2 + 1.55, -.16, outerGlow));
-      racewayMeshes.push(ovalRing("inner-edge", -ROAD_WIDTH / 2 - 1.55, -ROAD_WIDTH / 2 - 1.2, -.16, innerGlow));
-      racewayMeshes.push(ovalRing("lane-stripe", -.16, .16, -.18, lineMat));
+      racewayMeshes.push(ovalRing("road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.05, roadMat));
+      racewayMeshes.push(ovalRing("road-shoulder", -ROAD_WIDTH / 2 - 1.4, -ROAD_WIDTH / 2, -.05, wallMat));
+      racewayMeshes.push(ovalRing("road-shoulder-outer", ROAD_WIDTH / 2, ROAD_WIDTH / 2 + 1.4, -.05, wallMat));
+      racewayMeshes.push(ovalRing("outer-edge", ROAD_WIDTH / 2 + 1.2, ROAD_WIDTH / 2 + 1.55, -.038, outerGlow));
+      racewayMeshes.push(ovalRing("inner-edge", -ROAD_WIDTH / 2 - 1.55, -ROAD_WIDTH / 2 - 1.2, -.038, innerGlow));
+      racewayMeshes.push(ovalRing("lane-stripe", -.16, .16, -.038, lineMat));
       const trackPoint = (t, offset = 0) => coursePoint(t, offset);
       const dashMat = material("dash", "#bac6c9", 0, .7, true);
       for (let i = 0; i < 80; i++) {
         const t = i / 80, p = trackPoint(t);
-        const dash = BABYLON.MeshBuilder.CreateBox("dash-" + i, { width: .18, height: .035, depth: 1.7 }, scene);
-        dash.position.set(p.x, -.14, p.z);
+        const dash = BABYLON.MeshBuilder.CreateBox("dash-" + i, { width: .18, height: .018, depth: 1.7 }, scene);
+        dash.position.set(p.x, -.038, p.z);
         dash.rotation.y = p.yaw;
         dash.material = dashMat;
         racewayMeshes.push(dash);
@@ -605,15 +706,15 @@
       // --- RALLY TRACK ---
       const rallywayMeshes = [];
       const rallyPointForMesh = (t, offset) => rallyPoint(t, offset);
-      rallywayMeshes.push(ovalRing("rally-road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.18, roadMat, 360, rallyPointForMesh));
-      rallywayMeshes.push(ovalRing("rally-road-shoulder", -ROAD_WIDTH / 2 - 1.8, -ROAD_WIDTH / 2, -.16, wallMat, 360, rallyPointForMesh));
-      rallywayMeshes.push(ovalRing("rally-road-shoulder-outer", ROAD_WIDTH / 2, ROAD_WIDTH / 2 + 1.8, -.16, wallMat, 360, rallyPointForMesh));
-      rallywayMeshes.push(ovalRing("rally-road-edge", ROAD_WIDTH / 2 + 1.3, ROAD_WIDTH / 2 + 1.65, -.12, innerGlow, 360, rallyPointForMesh));
-      rallywayMeshes.push(ovalRing("rally-lane-line", -.17, .17, -.14, lineMat, 360, rallyPointForMesh));
+      rallywayMeshes.push(ovalRing("rally-road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.05, roadMat, 360, rallyPointForMesh));
+      rallywayMeshes.push(ovalRing("rally-road-shoulder", -ROAD_WIDTH / 2 - 1.8, -ROAD_WIDTH / 2, -.05, wallMat, 360, rallyPointForMesh));
+      rallywayMeshes.push(ovalRing("rally-road-shoulder-outer", ROAD_WIDTH / 2, ROAD_WIDTH / 2 + 1.8, -.05, wallMat, 360, rallyPointForMesh));
+      rallywayMeshes.push(ovalRing("rally-road-edge", ROAD_WIDTH / 2 + 1.3, ROAD_WIDTH / 2 + 1.65, -.038, innerGlow, 360, rallyPointForMesh));
+      rallywayMeshes.push(ovalRing("rally-lane-line", -.17, .17, -.038, lineMat, 360, rallyPointForMesh));
       for (let i = 0; i < 100; i++) {
         const point = rallyPoint(i / 100);
-        const dash = BABYLON.MeshBuilder.CreateBox("rally-dash-" + i, { width: .18, height: .035, depth: 2.2 }, scene);
-        dash.position.set(point.x, -.1, point.z);
+        const dash = BABYLON.MeshBuilder.CreateBox("rally-dash-" + i, { width: .18, height: .018, depth: 2.2 }, scene);
+        dash.position.set(point.x, -.038, point.z);
         dash.rotation.y = point.yaw;
         dash.material = dashMat;
         rallywayMeshes.push(dash);
@@ -752,7 +853,7 @@
         start.material = structure;
         start.isPickable = false;
         const startLine = BABYLON.MeshBuilder.CreateBox("stadium-start-finish-line", { width: 3.5, height: .12, depth: ROAD_WIDTH }, scene);
-        startLine.position.set(TRACK_A, -.05, 0);
+        startLine.position.set(TRACK_A, -.038, 0);
         startLine.material = lineMat;
         startLine.isPickable = false;
         ovalRing("stadium-led-advertising", 24, 24.7, 1.1, trimMat, 288, bowlPoint).isPickable = false;
@@ -763,9 +864,77 @@
       const carShadowMat = material("car-shadow", "#090d12");
       carShadowMat.alpha = .25;
       carShadowMat.disableLighting = true;
+      const carObjTemplate = [];
+
+      function installObjCarBody(root, bodyMat) {
+        const fallbackParts = root.metadata.fallbackBodyParts;
+        fallbackParts.forEach(part => { part.setEnabled(false); });
+        for (const part of carObjTemplate) {
+          const mesh = part.mesh.clone(`${root.name}-${part.kind}`, root);
+          mesh.material = part.kind === "glass" ? glassMat : bodyMat;
+          mesh.scaling.setAll(root.metadata.modelScale);
+          mesh.isVisible = true;
+          mesh.isPickable = false;
+        }
+      }
+
+      async function loadCarObj() {
+        const response = await fetch(new URL("./assets/sport-coupe.obj", document.baseURI));
+        if (!response.ok) throw new Error(`Car OBJ request failed with HTTP ${response.status}`);
+        const vertices = [];
+        const groups = new Map();
+        let currentGroup = "paint";
+        const source = await response.text();
+        for (const rawLine of source.split(/\r?\n/)) {
+          const line = rawLine.trim();
+          if (line.startsWith("v ")) {
+            const values = line.slice(2).trim().split(/\s+/).map(Number);
+            if (values.length < 3 || values.slice(0, 3).some(value => !Number.isFinite(value))) {
+              throw new Error("Car OBJ contains an invalid vertex.");
+            }
+            vertices.push(values.slice(0, 3));
+          } else if (line.startsWith("usemtl ")) {
+            currentGroup = line.slice(7).trim();
+          } else if (line.startsWith("f ")) {
+            const face = line.slice(2).trim().split(/\s+/).map(reference => {
+              const index = Number(reference.split("/")[0]);
+              return index > 0 ? index - 1 : vertices.length + index;
+            });
+            if (face.length < 3 || face.some(index => index < 0 || index >= vertices.length)) {
+              throw new Error("Car OBJ contains an invalid face.");
+            }
+            if (!groups.has(currentGroup)) groups.set(currentGroup, []);
+            const positions = groups.get(currentGroup);
+            for (let i = 1; i < face.length - 1; i++) {
+              for (const index of [face[0], face[i], face[i + 1]]) positions.push(...vertices[index]);
+            }
+          }
+        }
+        if (!groups.has("paint") || !groups.has("glass")) throw new Error("Car OBJ is missing its paint or glass mesh.");
+        for (const [kind, positions] of groups) {
+          const mesh = new BABYLON.Mesh(`car-obj-template-${kind}`, scene);
+          const indices = Array.from({ length: positions.length / 3 }, (_, index) => index);
+          const normals = [];
+          BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+          const vertexData = new BABYLON.VertexData();
+          vertexData.positions = positions;
+          vertexData.indices = indices;
+          vertexData.normals = normals;
+          vertexData.applyToMesh(mesh);
+          mesh.isVisible = false;
+          mesh.isPickable = false;
+          carObjTemplate.push({ mesh, kind });
+        }
+        for (const driver of drivers) installObjCarBody(driver.mesh, driver.mesh.metadata.paintMaterial);
+      }
+
+      loadCarObj().catch(error => {
+        console.error("Could not load the car OBJ; keeping the built-in car model.", error);
+      });
 
       function makeCar(name, hex, scale = 1) {
         const root = new BABYLON.TransformNode(name, scene);
+        root.metadata = { modelScale: scale };
         const bodyMat = material(name + "-paint", hex, .72, .24);
         const body = BABYLON.MeshBuilder.CreateBox(name + "-body", { width: 2.3 * scale, height: .58 * scale, depth: 4.3 * scale }, scene);
         body.parent = root;
@@ -833,24 +1002,61 @@
         shadow.material = carShadowMat;
         shadow.isPickable = false;
 
-        root.metadata = { paintMaterial: bodyMat };
+        root.metadata = { modelScale: scale, paintMaterial: bodyMat, fallbackBodyParts: [body, hood, cabin, roof] };
+        if (carObjTemplate.length) installObjCarBody(root, bodyMat);
         return root;
       }
 
       // --- GARAGE UI ---
       const garage = document.getElementById("garage");
-      carSpecs.forEach((car, index) => {
-        const button = document.createElement("button");
-        button.className = "car-choice" + (index === selectedCar ? " active" : "");
-        button.style.background = car.color;
-        button.title = `${car.name} · ${car.maxSpeed} km/h`;
-        button.setAttribute("aria-label", `Choose ${car.name}`);
-        button.addEventListener("click", () => {
-          selectedCar = index;
-          garage.querySelectorAll(".car-choice").forEach((el, i) => el.classList.toggle("active", i === index));
+      const garageDetails = document.getElementById("garageDetails");
+      const garageWallet = document.getElementById("garageWallet");
+      const buyCarButton = document.getElementById("buyCarButton");
+
+      function renderGarage() {
+        garage.replaceChildren();
+        carSpecs.forEach((car, index) => {
+          const owned = ownedCars.has(index);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `car-choice${owned ? "" : " locked"}${index === (owned ? selectedCar : showcaseCar) ? " active" : ""}`;
+          button.style.setProperty("--car-color", car.color);
+          button.setAttribute("aria-label", owned ? `Select ${car.name}` : `Preview ${car.name}, ${car.price} credits`);
+          const name = document.createElement("span");
+          name.className = "car-choice-name";
+          name.textContent = car.name;
+          const meta = document.createElement("span");
+          meta.className = "car-choice-meta";
+          meta.textContent = owned ? `${car.maxSpeed} KM/H · ${car.skill}` : `LOCKED · ${car.price.toLocaleString()} CR`;
+          button.append(name, meta);
+          button.addEventListener("click", () => {
+            showcaseCar = index;
+            if (owned) selectedCar = index;
+            renderGarage();
+          });
+          garage.appendChild(button);
         });
-        garage.appendChild(button);
+
+        garageWallet.textContent = `${credits.toLocaleString()} CR`;
+        const car = carSpecs[showcaseCar];
+        const owned = ownedCars.has(showcaseCar);
+        const status = owned ? "SELECTED" : "PREVIEW";
+        garageDetails.innerHTML = `<strong>${status} · ${car.name}</strong> · ${car.maxSpeed} km/h · Accel ${car.accel.toFixed(2)} · Handling ${car.handling.toFixed(2)} · Drift ${car.drift.toFixed(2)}<br>Skill: ${car.skill} · Grip ${car.grip.toFixed(2)}`;
+        buyCarButton.disabled = owned || credits < car.price;
+        buyCarButton.textContent = owned ? "Owned" : credits < car.price ? `Need ${(car.price - credits).toLocaleString()} CR` : `Buy · ${car.price.toLocaleString()} CR`;
+      }
+
+      buyCarButton.addEventListener("click", () => {
+        const car = carSpecs[showcaseCar];
+        if (ownedCars.has(showcaseCar) || credits < car.price) return;
+        credits -= car.price;
+        ownedCars.add(showcaseCar);
+        selectedCar = showcaseCar;
+        saveGarage();
+        renderGarage();
       });
+
+      renderGarage();
 
       // --- DRIVER MANAGEMENT ---
       function makeDriver({ name, specIndex, progress = 0, lane = 0, isPlayer = false, playerTwo = false, skill = .78, freeWorld = false, worldX = 0, worldZ = 0, yaw = 0 }) {
@@ -889,7 +1095,7 @@
           makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, isPlayer: true, freeWorld: true, worldX: 0, worldZ: -220, yaw: 0 });
           drivers.forEach(updateDriverMesh);
           setCameraMode("chase");
-          followCamera(0, -220, 0, performance.now());
+          followCamera(0, -220, 0, performance.now(), 1.1, 0, true);
           return;
         }
         makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, progress: .012, lane: raceMode === "local" ? 2.5 : 0, isPlayer: true });
@@ -911,7 +1117,7 @@
         drivers.forEach(updateDriverMesh);
         const startPoint = trackPoint(drivers[0].progress, drivers[0].lane);
         setCameraMode("chase");
-        followCamera(startPoint.x, startPoint.z, startPoint.yaw, performance.now(), .6);
+        followCamera(startPoint.x, startPoint.z, startPoint.yaw, performance.now(), .6, 0, true);
       }
 
       // --- UI ELEMENTS ---
@@ -929,7 +1135,7 @@
         cameraButtons.forEach(button => button.classList.toggle("active", button.dataset.camera === mode));
       }
 
-      function followCamera(targetX, targetZ, heading, now, targetHeight = 1.1) {
+      function followCamera(targetX, targetZ, heading, now, targetHeight = 1.1, dt = 1 / 60, snap = false) {
         const chaseAlpha = Math.PI / 2 - heading;
         let alpha = chaseAlpha, beta = .94, radius = 20;
         let focusX = targetX, focusY = targetHeight, focusZ = targetZ;
@@ -950,10 +1156,21 @@
         } else {
           radius = drivers.find(d => d.isPlayer && !d.playerTwo)?.speed > 130 ? 24 : 20;
         }
-        camera.setTarget(new BABYLON.Vector3(focusX, focusY, focusZ));
-        camera.alpha = alpha;
-        camera.beta = beta;
-        camera.radius = radius;
+        const target = new BABYLON.Vector3(focusX, focusY, focusZ);
+        if (snap) {
+          camera.setTarget(target);
+          camera.alpha = alpha;
+          camera.beta = beta;
+          camera.radius = radius;
+          return;
+        }
+        const positionBlend = 1 - Math.exp(-18 * dt);
+        const rotationBlend = 1 - Math.exp(-14 * dt);
+        camera.setTarget(BABYLON.Vector3.Lerp(camera.getTarget(), target, positionBlend));
+        const angleDelta = ((alpha - camera.alpha + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        camera.alpha += angleDelta * rotationBlend;
+        camera.beta += (beta - camera.beta) * rotationBlend;
+        camera.radius += (radius - camera.radius) * rotationBlend;
       }
 
       cameraButtons.forEach(button => button.addEventListener("click", () => setCameraMode(button.dataset.camera)));
@@ -1098,7 +1315,7 @@
         speedDisplay.textContent = Math.round(driver.speed);
         gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
 
-        followCamera(driver.worldX, driver.worldZ, driver.yaw, performance.now());
+        followCamera(driver.worldX, driver.worldZ, driver.yaw, performance.now(), 1.1, dt);
       }
 
       function shiftGear(driver) {
@@ -1196,8 +1413,13 @@
             driver.finishTime = elapsed;
             if (driver.isPlayer && !driver.playerTwo && !finished) {
               finished = true;
-              countdown.textContent = "FINISH!";
-              countdown.style.fontSize = "clamp(54px, 10vw, 110px)";
+              const place = 1 + drivers.filter(other => other !== driver && other.progress > driver.progress).length;
+              const reward = 500 + Math.max(0, drivers.length - place) * 150;
+              credits += reward;
+              saveGarage();
+              renderGarage();
+              countdown.textContent = `FINISH · +${reward.toLocaleString()} CR`;
+              countdown.style.fontSize = "clamp(34px, 7vw, 88px)";
             }
           }
           updateDriverMesh(driver);
@@ -1206,7 +1428,7 @@
 
         const leadPlayer = drivers.find(driver => driver.isPlayer && !driver.playerTwo);
         const point = trackPoint(leadPlayer.progress, leadPlayer.lane);
-        followCamera(point.x, point.z, point.yaw, now, .6);
+        followCamera(point.x, point.z, point.yaw, now, .6, dt);
       }
 
       // --- RENDER LOOP ---
