@@ -2,93 +2,148 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#10151b">
   <title>FULL THROTTLE — Street Racing</title>
   <style>
     :root {
       color-scheme: dark;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --panel: rgba(15, 20, 27, .88);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --panel: rgba(15, 20, 27, .92);
       --muted: #9ba8b5;
       --lime: #c7ff49;
+      --lime-dark: #9ecc2b;
+      --bg: #0b0f14;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    body { margin: 0; overflow: hidden; background: #10151b; color: #f5f7f8; }
+    body { overflow: hidden; background: var(--bg); color: #f5f7f8; }
     button, select { font: inherit; }
-    button { color: inherit; cursor: pointer; }
-    #renderCanvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; }
-    .grain { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .14; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.27' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
-    .topbar { position: fixed; z-index: 3; top: 0; left: 0; right: 0; padding: 22px 34px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-    .brand { font-weight: 950; letter-spacing: .11em; font-size: 15px; }
+    button { color: inherit; cursor: pointer; border: none; background: none; }
+    #renderCanvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; display: block; }
+    
+    .grain { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .12; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.27' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+    
+    .topbar { position: fixed; z-index: 3; top: 0; left: 0; right: 0; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+    .brand { font-weight: 950; letter-spacing: .12em; font-size: 16px; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
     .brand span { color: var(--lime); }
-    .top-label { color: #cbd2d9; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
-    .screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 75px 20px 34px; background: linear-gradient(90deg, rgba(10,14,18,.89), rgba(10,14,18,.57) 58%, rgba(10,14,18,.2)); }
+    .top-label { color: #cbd2d9; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
+    
+    .screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 75px 20px 34px; background: linear-gradient(90deg, rgba(10,14,18,.92), rgba(10,14,18,.62) 58%, rgba(10,14,18,.18)); }
     .screen.hidden { display: none; }
+    
     .menu { width: min(1050px, 100%); }
-    .eyebrow { color: var(--lime); text-transform: uppercase; font-weight: 800; font-size: 11px; letter-spacing: .24em; }
-    h1 { font-size: clamp(42px, 8vw, 92px); line-height: .87; letter-spacing: -.075em; margin: 13px 0 18px; max-width: 720px; text-transform: uppercase; }
+    .eyebrow { color: var(--lime); text-transform: uppercase; font-weight: 800; font-size: 11px; letter-spacing: .26em; margin-bottom: 6px; }
+    h1 { font-size: clamp(44px, 8vw, 92px); line-height: .85; letter-spacing: -.08em; margin: 10px 0 16px; max-width: 720px; text-transform: uppercase; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
     h1 em { color: var(--lime); font-style: normal; }
-    .intro { max-width: 470px; color: #b6c0c9; line-height: 1.65; font-size: 14px; margin-bottom: 25px; }
-    .setup { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(290px, 1.4fr); gap: 18px; max-width: 740px; }
-    .field { background: var(--panel); border: 1px solid rgba(255,255,255,.12); padding: 15px; }
-    .field-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .18em; margin-bottom: 10px; display: block; }
-    select { background: #1b232c; border: 1px solid #394550; border-radius: 0; color: white; width: 100%; padding: 11px 12px; }
+    .intro { max-width: 480px; color: #b6c0c9; line-height: 1.65; font-size: 14px; margin-bottom: 25px; }
+    
+    .setup { display: grid; grid-template-columns: minmax(210px, 1fr) minmax(290px, 1.4fr); gap: 16px; max-width: 760px; }
+    .field { background: var(--panel); border: 1px solid rgba(255,255,255,.1); padding: 14px; border-radius: 4px; }
+    .field-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .2em; margin-bottom: 8px; display: block; }
+    select { background: #1b232c; border: 1px solid #394550; border-radius: 2px; color: white; width: 100%; padding: 10px 12px; outline: none; transition: border-color .2s; }
+    select:focus { border-color: var(--lime); }
     .garage { display: flex; gap: 8px; flex-wrap: wrap; }
-    .car-choice { width: 36px; height: 30px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; position: relative; }
-    .car-choice::after { content: ""; position: absolute; inset: 8px 7px; background: rgba(10,14,18,.72); border-radius: 4px; }
+    .car-choice { width: 38px; height: 32px; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; position: relative; transition: transform .15s, border-color .15s; }
+    .car-choice::after { content: ""; position: absolute; inset: 9px 8px; background: rgba(10,14,18,.72); border-radius: 4px; }
+    .car-choice:hover { transform: scale(1.05); border-color: var(--lime); }
     .car-choice.active { outline: 2px solid var(--lime); outline-offset: 2px; }
-    .actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 20px; }
-    .primary { border: 0; color: #11170a; font-weight: 950; letter-spacing: .12em; padding: 16px 27px; background: var(--lime); text-transform: uppercase; transition: transform .18s, filter .18s; }
-    .primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    
+    .showcase-button { border: 1px solid rgba(255,255,255,.25); background: rgba(15,20,27,.88); padding: 10px 14px; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; transition: border-color .2s, color .2s; }
+    .showcase-button:hover { border-color: var(--lime); color: var(--lime); }
+    .sketchfab-credit { color: #aeb9c4; font-size: 10px; line-height: 1.6; margin-top: 10px; }
+    .sketchfab-credit a { color: #e6f4ff; text-decoration: underline; text-underline-offset: 2px; }
+    
+    .actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; margin-top: 18px; }
+    .primary { border: 0; color: #11170a; font-weight: 950; letter-spacing: .14em; padding: 16px 30px; background: var(--lime); text-transform: uppercase; transition: transform .18s, filter .18s, box-shadow .18s; border-radius: 2px; box-shadow: 0 0 30px rgba(199,255,73,.2); }
+    .primary:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 0 40px rgba(199,255,73,.35); }
+    .primary:active { transform: translateY(0); }
     .hint { color: #abb5be; font-size: 11px; }
-    .controls { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 24px; color: #bac4ce; font-size: 11px; }
-    kbd { border: 1px solid #69737d; padding: 3px 6px; border-radius: 3px; color: white; background: rgba(255,255,255,.06); font-size: 10px; }
+    
+    .controls { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 22px; color: #bac4ce; font-size: 11px; }
+    kbd { border: 1px solid #69737d; padding: 3px 7px; border-radius: 3px; color: white; background: rgba(255,255,255,.06); font-size: 10px; font-family: inherit; }
+    
     #hud { position: fixed; z-index: 2; inset: 0; pointer-events: none; display: none; }
     #hud.visible { display: block; }
-    .hud-card { background: var(--panel); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(8px); }
-    .map-credit { position: fixed; z-index: 3; right: 12px; bottom: 8px; max-width: min(85vw, 430px); color: rgba(240,245,249,.78); background: rgba(12,16,22,.72); padding: 5px 8px; font-size: 9px; line-height: 1.5; text-align: right; pointer-events: auto; }
+    .hud-card { background: var(--panel); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(10px); border-radius: 4px; }
+    
+    .map-credit { position: fixed; z-index: 3; right: 12px; bottom: 8px; max-width: min(85vw, 430px); color: rgba(240,245,249,.7); background: rgba(12,16,22,.75); padding: 5px 9px; font-size: 9px; line-height: 1.5; text-align: right; pointer-events: auto; border-radius: 3px; }
     .map-credit a { color: #e5f4ff; }
-    .map-status { position: fixed; z-index: 3; left: 50%; bottom: 8px; transform: translateX(-50%); color: #ffd18a; background: rgba(12,16,22,.78); padding: 5px 8px; font-size: 10px; text-align: center; }
+    .map-status { position: fixed; z-index: 3; left: 50%; bottom: 8px; transform: translateX(-50%); color: #ffd18a; background: rgba(12,16,22,.8); padding: 5px 9px; font-size: 10px; text-align: center; border-radius: 3px; }
     .map-status:empty { display: none; }
-    .speed-card { position: absolute; left: 28px; bottom: 25px; padding: 14px 20px 12px; min-width: 155px; }
+    
+    .speed-card { position: absolute; left: 24px; bottom: 22px; padding: 12px 18px 10px; min-width: 150px; }
     .speed-line { display: flex; align-items: baseline; gap: 8px; }
     .speed { font-size: 52px; font-weight: 900; line-height: .95; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
-    .unit { font-size: 10px; color: var(--muted); letter-spacing: .15em; }
-    .gear { color: var(--lime); font-weight: 900; font-size: 13px; letter-spacing: .12em; margin-top: 8px; }
-    .race-card { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); padding: 11px 18px; text-align: center; min-width: 170px; }
+    .unit { font-size: 10px; color: var(--muted); letter-spacing: .16em; }
+    .gear { color: var(--lime); font-weight: 900; font-size: 13px; letter-spacing: .12em; margin-top: 6px; }
+    
+    .race-card { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); padding: 10px 18px; text-align: center; min-width: 160px; }
     .race-stat { font-size: 19px; font-weight: 850; }
-    .race-label { font-size: 9px; color: var(--muted); letter-spacing: .18em; text-transform: uppercase; margin-top: 3px; }
-    .right-stack { position: absolute; right: 24px; top: 76px; width: 180px; }
-    .position-card { padding: 12px 15px; }
+    .race-label { font-size: 9px; color: var(--muted); letter-spacing: .18em; text-transform: uppercase; margin-top: 2px; }
+    
+    .right-stack { position: absolute; right: 20px; top: 72px; width: 180px; }
+    .position-card { padding: 10px 14px; }
     .position { font-size: 27px; font-weight: 950; color: var(--lime); }
-    .leaderboard { padding: 12px 15px; margin-top: 8px; }
-    .leader-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #bdc7d0; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+    .leaderboard { padding: 10px 14px; margin-top: 6px; }
+    .leader-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #bdc7d0; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
     .leader-row:last-child { border-bottom: 0; }
     .leader-row.player { color: var(--lime); font-weight: 800; }
     #hud.free-world .leaderboard { display: none; }
-    .race-controls { position: absolute; top: 22px; right: 24px; pointer-events: auto; }
-    .quiet-button { background: var(--panel); border: 1px solid rgba(255,255,255,.18); padding: 9px 13px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+    
+    .race-controls { position: absolute; top: 18px; right: 20px; pointer-events: auto; }
+    .quiet-button { background: var(--panel); border: 1px solid rgba(255,255,255,.15); padding: 8px 13px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; border-radius: 3px; transition: border-color .2s; }
     .quiet-button:hover { border-color: var(--lime); }
-    .countdown { position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); font-size: clamp(70px, 14vw, 150px); font-weight: 1000; letter-spacing: -.08em; color: var(--lime); text-shadow: 0 5px 35px rgba(0,0,0,.4); }
-    .touch-controls { position: absolute; bottom: 22px; right: 22px; display: none; gap: 8px; pointer-events: auto; }
-    .touch-controls button { width: 58px; height: 58px; background: rgba(14,20,25,.75); border: 1px solid rgba(255,255,255,.3); border-radius: 8px; font-size: 20px; touch-action: none; }
+    
+    .camera-bar { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; pointer-events: auto; padding: 4px; }
+    .camera-button { border: 1px solid transparent; background: transparent; padding: 7px 11px; color: #bbc6d0; font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border-radius: 2px; transition: all .15s; }
+    .camera-button:hover, .camera-button.active { border-color: rgba(199,255,73,.5); background: rgba(199,255,73,.1); color: var(--lime); }
+    
+    .model-dialog { position: fixed; z-index: 8; inset: 0; display: none; place-items: center; padding: 22px; background: rgba(5,8,12,.87); backdrop-filter: blur(14px); }
+    .model-dialog.open { display: grid; }
+    .model-panel { width: min(940px, 100%); background: #10161e; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 25px 100px rgba(0,0,0,.7); border-radius: 6px; overflow: hidden; }
+    .model-header { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px 17px; }
+    .model-title { font-size: 12px; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    .model-select { width: min(300px, 45vw); }
+    .model-viewer { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #090d12; }
+    .model-attribution { padding: 11px 17px; color: #aab5bf; font-size: 11px; line-height: 1.6; }
+    .model-attribution a { color: #e9f2f7; text-decoration: underline; text-underline-offset: 2px; }
+    
+    .camera-help { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); color: rgba(234,241,247,.6); font-size: 9px; letter-spacing: .12em; }
+    .countdown { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(70px, 14vw, 150px); font-weight: 1000; letter-spacing: -.08em; color: var(--lime); text-shadow: 0 5px 40px rgba(0,0,0,.5); }
+    
+    .touch-controls { position: absolute; bottom: 22px; right: 22px; display: none; gap: 10px; pointer-events: auto; }
+    .touch-controls button { width: 60px; height: 60px; background: rgba(14,20,25,.8); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; font-size: 22px; touch-action: none; transition: background .1s; }
+    .touch-controls button:active { background: rgba(199,255,73,.25); border-color: var(--lime); }
+    
     @media (pointer: coarse) { .touch-controls { display: flex; } .controls { display: none; } }
-    @media (max-width: 600px) {
-      .topbar { padding: 17px 18px; }
-      .screen { padding: 72px 18px 22px; background: rgba(10,14,18,.65); overflow-y: auto; }
+    @media (max-width: 700px) {
+      .topbar { padding: 14px 16px; }
+      .screen { padding: 68px 16px 20px; background: rgba(10,14,18,.7); overflow-y: auto; }
       .setup { grid-template-columns: 1fr; gap: 10px; }
       .field { padding: 11px; }
-      .intro { font-size: 13px; margin-bottom: 17px; }
-      .actions { margin-top: 13px; }
-      .speed-card { left: 12px; bottom: 13px; min-width: 115px; padding: 10px 13px; }
-      .speed { font-size: 40px; }
-      .right-stack { right: 10px; top: 67px; width: 145px; }
-      .race-card { top: 15px; min-width: 125px; padding: 8px 12px; }
-      .race-controls { right: 10px; top: 15px; }
+      .intro { font-size: 13px; margin-bottom: 15px; }
+      .actions { margin-top: 12px; }
+      .speed-card { left: 10px; bottom: 12px; min-width: 110px; padding: 9px 12px; }
+      .speed { font-size: 38px; }
+      .right-stack { right: 8px; top: 62px; width: 138px; }
+      .race-card { top: 12px; min-width: 120px; padding: 8px 12px; }
+      .race-controls { right: 8px; top: 12px; }
+      .camera-bar { top: 52px; padding: 2px; gap: 0; }
+      .camera-button { padding: 6px 7px; font-size: 8px; }
+      .camera-help { display: none; }
+      .model-dialog { padding: 10px; }
+      .model-header { flex-wrap: wrap; }
+      .model-select { width: 100%; }
       .leaderboard { display: none; }
+      h1 { font-size: clamp(34px, 12vw, 60px); }
+    }
+    @media (max-width: 400px) {
+      .speed-card { min-width: 95px; padding: 7px 10px; }
+      .speed { font-size: 30px; }
+      .right-stack { width: 120px; }
+      .position { font-size: 22px; }
     }
   </style>
 </head>
@@ -104,20 +159,20 @@
     <div class="menu">
       <div class="eyebrow">Open world // California, seen from above</div>
       <h1>Own the<br><em>road.</em></h1>
-      <p class="intro">Cruise Pasadena on real satellite imagery, then race through the Rose Bowl stadium or take on the winding rally stage. Pick your car and shift automatically as you hit the throttle.</p>
+      <p class="intro">Cruise Pasadena on a real OpenStreetMap, then race through the Rose Bowl stadium or take on the winding rally stage. Pick your car and shift automatically as you hit the throttle.</p>
       <div class="setup">
         <div class="field">
           <label class="field-label" for="raceMode">Race mode</label>
           <select id="raceMode">
             <option value="free">Free roam · Open city</option>
-            <option value="bots">Race the bots · 6 drivers</option>
+            <option value="bots" selected>Race the bots · 6 drivers</option>
             <option value="local">Local duel · 2 players + bots</option>
           </select>
         </div>
         <div class="field">
           <label class="field-label" for="trackChoice">Race track</label>
           <select id="trackChoice">
-            <option value="stadium">Rose Bowl · Stadium Grand Prix</option>
+            <option value="stadium" selected>Rose Bowl · Stadium Grand Prix</option>
             <option value="rally">Pasadena · Global Rally stage</option>
           </select>
         </div>
@@ -128,12 +183,22 @@
       </div>
       <div class="actions">
         <button id="startButton" class="primary">Start your engine →</button>
-        <span class="hint">Satellite maps need internet; online races need a game server.</span>
+        <span class="hint">The live street map needs internet; online races need a game server.</span>
+      </div>
+      <div class="gallery-action" style="margin-top:14px">
+        <button id="openModelsButton" class="showcase-button">↗ View Sketchfab car models</button>
+        <div class="sketchfab-credit">
+          3D gallery models by           <a href="https://sketchfab.com/Rysky" target="_blank" rel="noopener noreferrer">Jorma Rysky</a>,
+          <a href="https://sketchfab.com/Juff22" target="_blank" rel="noopener noreferrer">JUFF</a>, and
+          <a href="https://sketchfab.com/Shubham7997" target="_blank" rel="noopener noreferrer">Shubham7997</a>.
+          CC BY — <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">Creative Commons Attribution 4.0</a>.
+        </div>
       </div>
       <div class="controls">
         <span><kbd>W</kbd> accelerate · P2 <kbd>↑</kbd></span>
         <span><kbd>S</kbd> brake · P2 <kbd>↓</kbd></span>
         <span><kbd>A</kbd> <kbd>D</kbd> steer · P2 <kbd>←</kbd> <kbd>→</kbd></span>
+        <span><kbd>1–4</kbd> camera · <kbd>C</kbd> cycle views</span>
         <span><kbd>ESC</kbd> garage</span>
       </div>
     </div>
@@ -147,6 +212,13 @@
     </div>
     <div class="speed-card hud-card"><div class="speed-line"><span class="speed" id="speedDisplay">0</span><span class="unit">KM/H</span></div><div class="gear" id="gearDisplay">N · IDLE</div></div>
     <button id="garageButton" class="quiet-button race-controls">← Garage <kbd>ESC</kbd></button>
+    <div id="cameraBar" class="camera-bar hud-card" aria-label="Camera views">
+      <button class="camera-button active" data-camera="chase" title="Chase camera (1)">Chase</button>
+      <button class="camera-button" data-camera="hood" title="Hood camera (2)">Hood</button>
+      <button class="camera-button" data-camera="roof" title="Overhead camera (3)">Top</button>
+      <button class="camera-button" data-camera="orbit" title="Orbit camera (4)">Orbit</button>
+    </div>
+    <div class="camera-help">CAMERA: 1–4 · C TO CYCLE</div>
     <div id="countdown" class="countdown"></div>
     <div class="touch-controls">
       <button data-control="left" aria-label="Steer left">←</button>
@@ -156,82 +228,99 @@
     </div>
   </div>
   <div id="mapStatus" class="map-status" role="status" aria-live="polite"></div>
-  <div class="map-credit">Satellite imagery © <a href="https://www.esri.com/en-us/legal/terms/data-attributions" target="_blank" rel="noopener noreferrer">Esri, Maxar, Earthstar Geographics, and the GIS User Community</a></div>
+  <div class="map-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></div>
+  <section id="modelDialog" class="model-dialog" role="dialog" aria-modal="true" aria-labelledby="modelDialogTitle">
+    <div class="model-panel">
+      <div class="model-header">
+        <span id="modelDialogTitle" class="model-title">Sketchfab · 3D car gallery</span>
+        <select id="modelChoice" class="model-select" aria-label="Choose a 3D model">
+          <option value="sports">Low Poly Sports Car · Jorma Rysky</option>
+          <option value="race">Low-poly sports car · JUFF</option>
+          <option value="bmw">Low Poly BMW i8 · Shubham7997</option>
+        </select>
+        <button id="closeModelsButton" class="quiet-button">Close ×</button>
+      </div>
+      <iframe id="sketchfabViewer" class="model-viewer" title="Interactive Sketchfab 3D car model" allow="autoplay; fullscreen; xr-spatial-tracking" allowfullscreen></iframe>
+      <div id="modelAttribution" class="model-attribution"></div>
+    </div>
+  </section>
 
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
   <script>
     (() => {
       "use strict";
 
+      // --- ENHANCED CAR SPECS ---
+      const carSpecs = [
+        { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03, drift: 0.95, mass: 1.0, grip: 0.95 },
+        { name: "NIGHTFALL", color: "#ff4f67", maxSpeed: 238, accel: .93, handling: .94, drift: 1.05, mass: 1.1, grip: 0.90 },
+        { name: "AZURE RS", color: "#36b9ff", maxSpeed: 231, accel: .98, handling: 1.05, drift: 0.92, mass: 0.95, grip: 1.05 },
+        { name: "EMBER", color: "#ff9d38", maxSpeed: 218, accel: 1.12, handling: 1.08, drift: 1.10, mass: 0.9, grip: 0.92 },
+        { name: "PHANTOM", color: "#b987ff", maxSpeed: 244, accel: .90, handling: .91, drift: 1.15, mass: 1.2, grip: 0.88 },
+        { name: "ICEBREAKER", color: "#eef4f7", maxSpeed: 228, accel: 1.01, handling: .99, drift: 0.88, mass: 1.05, grip: 1.02 },
+        { name: "TURBO MINT", color: "#4bffc2", maxSpeed: 222, accel: 1.08, handling: 1.02, drift: 1.02, mass: 0.92, grip: 1.0 },
+        { name: "SOLAR FLARE", color: "#ffdc47", maxSpeed: 235, accel: .97, handling: .97, drift: 0.98, mass: 1.0, grip: 0.98 }
+      ];
+
       const canvas = document.getElementById("renderCanvas");
       const engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
       const scene = new BABYLON.Scene(engine);
       scene.clearColor = new BABYLON.Color4(0.035, 0.055, 0.075, 1);
       scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-      scene.fogDensity = 0.00075;
+      scene.fogDensity = 0.00065;
       scene.fogColor = new BABYLON.Color3(0.055, 0.075, 0.105);
 
-      const TRACK_A = 220;
-      const TRACK_B = 145;
-      const ROAD_WIDTH = 20;
-      const STADIUM_A = 105;
-      const STADIUM_B = 66;
-      const LAPS = 3;
+      const TRACK_A = 220, TRACK_B = 145, ROAD_WIDTH = 20, LAPS = 3;
       const MAP_CENTER = { latitude: 34.1613, longitude: -118.1676 };
-      const MAP_ZOOM = 17;
-      const MAP_TILE_COUNT = 9;
+      const MAP_ZOOM = 18, MAP_TILE_COUNT = 3;
       const RALLY_POINTS = [
         [-350, -125], [-265, -220], [-95, -250], [35, -185], [185, -225],
         [330, -100], [305, 30], [175, 70], [225, 195], [80, 265],
         [-55, 235], [-165, 165], [-305, 195], [-355, 35]
       ];
-      const carSpecs = [
-        { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03 },
-        { name: "NIGHTFALL", color: "#ff4f67", maxSpeed: 238, accel: .93, handling: .94 },
-        { name: "AZURE RS", color: "#36b9ff", maxSpeed: 231, accel: .98, handling: 1.05 },
-        { name: "EMBER", color: "#ff9d38", maxSpeed: 218, accel: 1.12, handling: 1.08 },
-        { name: "PHANTOM", color: "#b987ff", maxSpeed: 244, accel: .9, handling: .91 },
-        { name: "ICEBREAKER", color: "#eef4f7", maxSpeed: 228, accel: 1.01, handling: .99 },
-        { name: "TURBO MINT", color: "#4bffc2", maxSpeed: 222, accel: 1.08, handling: 1.02 },
-        { name: "SOLAR FLARE", color: "#ffdc47", maxSpeed: 235, accel: .97, handling: .97 }
-      ];
+
       const keys = new Set();
       const touch = new Set();
       const drivers = [];
-      let selectedCar = 0;
-      let raceMode = "free";
-      let selectedTrack = "stadium";
-      let raceStartedAt = 0;
-      let raceState = "menu";
-      let countdownAt = 0;
-      let finished = false;
+      let selectedCar = 0, raceMode = "free", selectedTrack = "stadium";
+      let raceStartedAt = 0, raceState = "menu", countdownAt = 0, finished = false;
+      let difficulty = 1.0; // difficulty scaling
 
+      // --- CAMERA ---
       const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, 1.05, 19, BABYLON.Vector3.Zero(), scene);
-      camera.lowerRadiusLimit = 10;
-      camera.upperRadiusLimit = 34;
-      camera.lowerBetaLimit = .72;
+      camera.lowerRadiusLimit = 5;
+      camera.upperRadiusLimit = 40;
+      camera.lowerBetaLimit = .18;
       camera.upperBetaLimit = 1.38;
       camera.attachControl(canvas, true);
 
+      // --- LIGHTING ---
       const hemi = new BABYLON.HemisphericLight("ambient", new BABYLON.Vector3(0, 1, 0), scene);
-      hemi.intensity = .82;
+      hemi.intensity = .75;
       hemi.groundColor = new BABYLON.Color3(.15, .12, .23);
       const keyLight = new BABYLON.DirectionalLight("moon", new BABYLON.Vector3(-.5, -1, .4), scene);
       keyLight.position = new BABYLON.Vector3(40, 70, -35);
-      keyLight.intensity = 1.35;
+      keyLight.intensity = 1.5;
+      const fillLight = new BABYLON.DirectionalLight("fill", new BABYLON.Vector3(.8, -.6, -.5), scene);
+      fillLight.intensity = .35;
+      fillLight.diffuse = new BABYLON.Color3(.4, .5, .7);
       const glow = new BABYLON.GlowLayer("neon-glow", scene);
-      glow.intensity = .42;
+      glow.intensity = .55;
       const pipeline = new BABYLON.DefaultRenderingPipeline("city-post-process", true, scene, [camera]);
       pipeline.fxaaEnabled = true;
       pipeline.bloomEnabled = true;
-      pipeline.bloomWeight = .22;
+      pipeline.bloomWeight = .28;
       pipeline.bloomKernel = 48;
+      pipeline.bloomScale = 0.6;
       pipeline.imageProcessingEnabled = true;
       pipeline.imageProcessing.toneMappingEnabled = true;
       pipeline.imageProcessing.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
-      pipeline.imageProcessing.exposure = 1.1;
-      pipeline.imageProcessing.contrast = 1.12;
+      pipeline.imageProcessing.exposure = 1.15;
+      pipeline.imageProcessing.contrast = 1.15;
+      pipeline.imageProcessing.vignetteEnabled = true;
+      pipeline.imageProcessing.vignetteWeight = 1.5;
 
+      // --- HELPERS ---
       const color = (hex) => BABYLON.Color3.FromHexString(hex);
       const material = (name, hex, metallic = 0, roughness = .6, emissive = false) => {
         const mat = new BABYLON.StandardMaterial(name, scene);
@@ -243,6 +332,7 @@
         return mat;
       };
 
+      // --- MATERIALS ---
       const grassMat = material("city-ground", "#26333c", 0, 1);
       const roadMat = material("asphalt", "#292e35", 0, .95);
       const lineMat = material("lane-glow", "#d9f3c1", 0, .6, true);
@@ -255,6 +345,7 @@
       const headlightMat = material("headlight", "#e7fff0", 0, .3, true);
       const taillightMat = material("taillight", "#ff344d", 0, .3, true);
 
+      // --- ROAD TEXTURE ---
       const roadTexture = new BABYLON.DynamicTexture("asphalt-detail", { width: 256, height: 256 }, scene, false);
       const roadContext = roadTexture.getContext();
       roadContext.fillStyle = "#393d43";
@@ -275,12 +366,14 @@
       roadMat.diffuseTexture = roadTexture;
       roadMat.diffuseColor = BABYLON.Color3.White();
 
+      // --- GROUND ---
       const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 2500, height: 2500 }, scene);
       ground.position.y = -.62;
       ground.material = grassMat;
       ground.isPickable = false;
 
-      function addSatelliteMap() {
+      // --- MAP TILES ---
+      function addStreetMapTiles() {
         const latitude = MAP_CENTER.latitude * Math.PI / 180;
         const tileCount = 2 ** MAP_ZOOM;
         const mapX = (MAP_CENTER.longitude + 180) / 360 * tileCount;
@@ -289,107 +382,118 @@
         const offset = Math.floor(MAP_TILE_COUNT / 2);
         const status = document.getElementById("mapStatus");
         const tiles = new Map();
-        let lastCenterX = Number.NaN;
-        let lastCenterY = Number.NaN;
+        const requestQueue = [];
+        const maxConcurrentLoads = 4;
+        let activeLoads = 0, lastCenterX = NaN, lastCenterY = NaN;
         const northWorldLimit = (mapY - .5) * metersPerTile;
         const southWorldLimit = (mapY - tileCount + .5) * metersPerTile;
 
         const updateStatus = () => {
-          let pending = 0;
-          let failed = 0;
+          let pending = 0, failed = 0;
           for (const tile of tiles.values()) {
             if (tile.failed) failed++;
             else if (!tile.loaded) pending++;
           }
           status.textContent = pending
-            ? `LOADING ${pending} SATELLITE MAP TILES…`
-            : failed
-              ? `${failed} SATELLITE TILES FAILED · CHECK YOUR INTERNET CONNECTION`
-              : "";
+            ? `LOADING OPENSTREETMAP · ${pending} TILE${pending === 1 ? "" : "S"} REMAINING`
+            : failed ? `MAP TILE UNAVAILABLE · CHECK YOUR INTERNET CONNECTION` : "";
+        };
+
+        const pumpQueue = () => {
+          while (activeLoads < maxConcurrentLoads && requestQueue.length) {
+            const record = requestQueue.shift();
+            if (record.disposed || record.loaded || record.failed || record.loading) continue;
+            record.loading = true;
+            activeLoads++;
+            loadNextSource(record);
+          }
+          updateStatus();
+        };
+
+        const loadNextSource = (record) => {
+          if (record.disposed) { record.loading = false; activeLoads--; pumpQueue(); return; }
+          if (record.sourceIndex >= record.sources.length) { record.loading = false; record.failed = true; activeLoads--; pumpQueue(); return; }
+          const source = record.sources[record.sourceIndex++];
+          const texture = new BABYLON.Texture(source.url, scene, false, true, BABYLON.Texture.TRILINEAR_SAMPLINGMODE,
+            () => {
+              if (!record.disposed) record.loaded = true;
+              else { texture.dispose(); record.material.dispose(false, false); }
+              record.loading = false; activeLoads--; updateStatus(); pumpQueue();
+            },
+            () => {
+              if (record.texture === texture) { record.material.emissiveTexture = null; texture.dispose(); }
+              if (record.disposed) { record.material.dispose(false, false); record.loading = false; activeLoads--; pumpQueue(); return; }
+              loadNextSource(record);
+            }
+          );
+          record.texture = texture;
+          texture.anisotropicFilteringLevel = 8;
+          record.material.emissiveTexture = texture;
         };
 
         const update = (worldX, worldZ) => {
           const centerTileX = Math.floor(mapX + worldX / metersPerTile);
           const centerTileY = Math.floor(mapY - worldZ / metersPerTile);
           if (centerTileX === lastCenterX && centerTileY === lastCenterY) return;
-
           const required = new Set();
           for (let dx = -offset; dx <= offset; dx++) {
             for (let dy = -offset; dy <= offset; dy++) {
-              const tileX = centerTileX + dx;
-              const tileY = centerTileY + dy;
+              const tileX = centerTileX + dx, tileY = centerTileY + dy;
               if (tileY < 0 || tileY >= tileCount) continue;
-
               const key = `${tileX}:${tileY}`;
               required.add(key);
               if (tiles.has(key)) continue;
-
-              const serviceTileX = ((tileX % tileCount) + tileCount) % tileCount;
-              const url = `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${MAP_ZOOM}/${tileY}/${serviceTileX}`;
-              const tileMaterial = new BABYLON.StandardMaterial(`satellite-tile-${tileX}-${tileY}`, scene);
+              const tileMaterial = new BABYLON.StandardMaterial(`street-map-tile-${tileX}-${tileY}`, scene);
               tileMaterial.disableLighting = true;
               tileMaterial.emissiveColor = BABYLON.Color3.White();
               tileMaterial.diffuseColor = BABYLON.Color3.Black();
-
-              const tile = BABYLON.MeshBuilder.CreateGround(`satellite-tile-${tileX}-${tileY}`, {
-                width: metersPerTile,
-                height: metersPerTile,
-                subdivisions: 1
-              }, scene);
-              tile.position.set(
-                (tileX + .5 - mapX) * metersPerTile,
-                -.53,
-                (mapY - tileY - .5) * metersPerTile
-              );
+              const tile = BABYLON.MeshBuilder.CreateGround(`street-map-tile-${tileX}-${tileY}`, { width: metersPerTile, height: metersPerTile, subdivisions: 1 }, scene);
+              tile.position.set((tileX + .5 - mapX) * metersPerTile, -.53, (mapY - tileY - .5) * metersPerTile);
               tile.isPickable = false;
-
-              const record = { mesh: tile, material: tileMaterial, loaded: false, failed: false };
+              const record = {
+                mesh: tile, material: tileMaterial, loaded: false, failed: false, loading: false, disposed: false, sourceIndex: 0,
+                sources: [{ url: `https://tile.openstreetmap.org/${MAP_ZOOM}/${tileX}/${tileY}.png` }]
+              };
               tiles.set(key, record);
-              const texture = new BABYLON.Texture(
-                url,
-                scene,
-                false,
-                true,
-                BABYLON.Texture.TRILINEAR_SAMPLINGMODE,
-                () => { record.loaded = true; updateStatus(); },
-                () => { record.failed = true; updateStatus(); }
-              );
-              texture.anisotropicFilteringLevel = 8;
-              tileMaterial.emissiveTexture = texture;
+              requestQueue.push(record);
             }
           }
-
+          requestQueue.sort((a, b) => {
+            const distanceA = (a.mesh.position.x - worldX) ** 2 + (a.mesh.position.z - worldZ) ** 2;
+            const distanceB = (b.mesh.position.x - worldX) ** 2 + (b.mesh.position.z - worldZ) ** 2;
+            return distanceA - distanceB;
+          });
           for (const [key, record] of tiles) {
             if (required.has(key)) continue;
+            record.disposed = true;
             record.mesh.dispose(false, false);
-            record.material.dispose(false, true);
+            if (!record.loading) record.material.dispose(false, true);
             tiles.delete(key);
           }
           lastCenterX = centerTileX;
           lastCenterY = centerTileY;
-          updateStatus();
+          pumpQueue();
         };
-
         update(0, 0);
         update.northWorldLimit = northWorldLimit;
         update.southWorldLimit = southWorldLimit;
         return update;
       }
-      const updateSatelliteTiles = addSatelliteMap();
+      const updateMapTiles = addStreetMapTiles();
 
+      // --- SKY ---
       const skyTexture = new BABYLON.DynamicTexture("twilight-sky", { width: 1024, height: 512 }, scene, false);
       const skyContext = skyTexture.getContext();
       const skyGradient = skyContext.createLinearGradient(0, 0, 0, 512);
-      skyGradient.addColorStop(0, "#11192c");
-      skyGradient.addColorStop(.52, "#293149");
-      skyGradient.addColorStop(.79, "#704358");
-      skyGradient.addColorStop(1, "#e07b65");
+      skyGradient.addColorStop(0, "#0d1424");
+      skyGradient.addColorStop(.45, "#252d44");
+      skyGradient.addColorStop(.75, "#684058");
+      skyGradient.addColorStop(1, "#d9725e");
       skyContext.fillStyle = skyGradient;
       skyContext.fillRect(0, 0, 1024, 512);
-      for (let i = 0; i < 200; i++) {
-        const x = (i * 193 + 37) % 1024;
-        const y = (i * 79 + 19) % 325;
-        skyContext.fillStyle = `rgba(255,255,255,${.2 + (i % 6) / 10})`;
+      for (let i = 0; i < 240; i++) {
+        const x = (i * 193 + 37) % 1024, y = (i * 79 + 19) % 325;
+        skyContext.fillStyle = `rgba(255,255,255,${.15 + (i % 6) / 12})`;
         skyContext.fillRect(x, y, i % 23 === 0 ? 2 : 1, i % 23 === 0 ? 2 : 1);
       }
       skyTexture.update();
@@ -404,85 +508,58 @@
       skybox.material = skyMaterial;
       skybox.isPickable = false;
 
+      // --- TRACK GEOMETRY HELPERS ---
       function stadiumPoint(t, offset = 0) {
         const angle = t * Math.PI * 2;
-        const x = TRACK_A * Math.cos(angle);
-        const z = TRACK_B * Math.sin(angle);
-        const dx = -TRACK_A * Math.sin(angle);
-        const dz = TRACK_B * Math.cos(angle);
+        const x = TRACK_A * Math.cos(angle), z = TRACK_B * Math.sin(angle);
+        const dx = -TRACK_A * Math.sin(angle), dz = TRACK_B * Math.cos(angle);
         const length = Math.hypot(dx, dz) || 1;
         return { x: x + dz / length * offset, z: z - dx / length * offset, yaw: Math.atan2(-dx, -dz) };
       }
-
       function bowlPoint(t, offset = 0) {
         const angle = t * Math.PI * 2;
-        const x = 75 * Math.cos(angle);
-        const z = 44 * Math.sin(angle);
-        const dx = -75 * Math.sin(angle);
-        const dz = 44 * Math.cos(angle);
+        const x = 75 * Math.cos(angle), z = 44 * Math.sin(angle);
+        const dx = -75 * Math.sin(angle), dz = 44 * Math.cos(angle);
         const length = Math.hypot(dx, dz) || 1;
         return { x: x + dz / length * offset, z: z - dx / length * offset, yaw: Math.atan2(-dx, -dz) };
       }
-
       function rawRallyPoint(t) {
         const count = RALLY_POINTS.length;
         const distance = ((t % 1) + 1) % 1 * count;
-        const segment = Math.floor(distance);
-        const u = distance - segment;
-        const p0 = RALLY_POINTS[(segment - 1 + count) % count];
-        const p1 = RALLY_POINTS[segment % count];
-        const p2 = RALLY_POINTS[(segment + 1) % count];
-        const p3 = RALLY_POINTS[(segment + 2) % count];
+        const segment = Math.floor(distance), u = distance - segment;
+        const p0 = RALLY_POINTS[(segment - 1 + count) % count], p1 = RALLY_POINTS[segment % count];
+        const p2 = RALLY_POINTS[(segment + 1) % count], p3 = RALLY_POINTS[(segment + 2) % count];
         const interpolate = (axis) => {
           const a = p0[axis], b = p1[axis], c = p2[axis], d = p3[axis];
           return .5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
         };
         return { x: interpolate(0), z: interpolate(1) };
       }
-
       const RALLY_SAMPLES = 4096;
-      const rallySamples = Array.from({ length: RALLY_SAMPLES + 1 }, (_, index) => rawRallyPoint(index / RALLY_SAMPLES));
+      const rallySamples = Array.from({ length: RALLY_SAMPLES + 1 }, (_, i) => rawRallyPoint(i / RALLY_SAMPLES));
       const rallyDistances = [0];
       for (let i = 1; i < rallySamples.length; i++) {
-        const previous = rallySamples[i - 1];
-        const current = rallySamples[i];
-        rallyDistances.push(rallyDistances[i - 1] + Math.hypot(current.x - previous.x, current.z - previous.z));
+        const prev = rallySamples[i - 1], curr = rallySamples[i];
+        rallyDistances.push(rallyDistances[i - 1] + Math.hypot(curr.x - prev.x, curr.z - prev.z));
       }
       const RALLY_LENGTH = rallyDistances[rallyDistances.length - 1];
-
       function rallyPoint(t, offset = 0) {
         const distance = ((t % 1) + 1) % 1 * RALLY_LENGTH;
         let low = 0, high = rallyDistances.length - 1;
-        while (low + 1 < high) {
-          const middle = (low + high) >> 1;
-          if (rallyDistances[middle] < distance) low = middle;
-          else high = middle;
-        }
+        while (low + 1 < high) { const mid = (low + high) >> 1; if (rallyDistances[mid] < distance) low = mid; else high = mid; }
         const span = rallyDistances[high] - rallyDistances[low] || 1;
         const mix = (distance - rallyDistances[low]) / span;
-        const start = rallySamples[low];
-        const end = rallySamples[high];
+        const start = rallySamples[low], end = rallySamples[high];
         const dx = end.x - start.x, dz = end.z - start.z;
         const length = Math.hypot(dx, dz) || 1;
-        return {
-          x: start.x + dx * mix + dz / length * offset,
-          z: start.z + dz * mix - dx / length * offset,
-          yaw: Math.atan2(-dx, -dz)
-        };
+        return { x: start.x + dx * mix + dz / length * offset, z: start.z + dz * mix - dx / length * offset, yaw: Math.atan2(-dx, -dz) };
       }
-
       function coursePoint(t, offset = 0, course = selectedTrack) {
         return course === "rally" ? rallyPoint(t, offset) : stadiumPoint(t, offset);
       }
-
       const STADIUM_LENGTH = (() => {
-        let length = 0;
-        let previous = stadiumPoint(0);
-        for (let i = 1; i <= 4096; i++) {
-          const current = stadiumPoint(i / 4096);
-          length += Math.hypot(current.x - previous.x, current.z - previous.z);
-          previous = current;
-        }
+        let length = 0, previous = stadiumPoint(0);
+        for (let i = 1; i <= 4096; i++) { const curr = stadiumPoint(i / 4096); length += Math.hypot(curr.x - previous.x, curr.z - previous.z); previous = curr; }
         return length;
       })();
       const trackLengths = { stadium: STADIUM_LENGTH, rally: RALLY_LENGTH };
@@ -491,29 +568,22 @@
         const positions = [], indices = [], uvs = [];
         for (let i = 0; i <= segments; i++) {
           const t = i / segments;
-          const inner = pointAt(t, innerOffset);
-          const outer = pointAt(t, outerOffset);
-          positions.push(inner.x, y, inner.z);
-          positions.push(outer.x, y, outer.z);
+          const inner = pointAt(t, innerOffset), outer = pointAt(t, outerOffset);
+          positions.push(inner.x, y, inner.z, outer.x, y, outer.z);
           uvs.push(t, 0, t, 1);
-          if (i < segments) {
-            const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-            indices.push(a, c, b, b, c, d);
-          }
+          if (i < segments) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; indices.push(a, c, b, b, c, d); }
         }
         const mesh = new BABYLON.Mesh(name, scene);
         const vertexData = new BABYLON.VertexData();
-        vertexData.positions = positions;
-        vertexData.indices = indices;
-        vertexData.uvs = uvs;
-        const normals = [];
-        BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+        vertexData.positions = positions; vertexData.indices = indices; vertexData.uvs = uvs;
+        const normals = []; BABYLON.VertexData.ComputeNormals(positions, indices, normals);
         vertexData.normals = normals;
         vertexData.applyToMesh(mesh);
         mesh.material = mat;
         return mesh;
       }
 
+      // --- STADIUM TRACK ---
       const racewayMeshes = [];
       racewayMeshes.push(ovalRing("road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.22, roadMat));
       racewayMeshes.push(ovalRing("road-shoulder", -ROAD_WIDTH / 2 - 1.4, -ROAD_WIDTH / 2, -.2, wallMat));
@@ -521,13 +591,10 @@
       racewayMeshes.push(ovalRing("outer-edge", ROAD_WIDTH / 2 + 1.2, ROAD_WIDTH / 2 + 1.55, -.16, outerGlow));
       racewayMeshes.push(ovalRing("inner-edge", -ROAD_WIDTH / 2 - 1.55, -ROAD_WIDTH / 2 - 1.2, -.16, innerGlow));
       racewayMeshes.push(ovalRing("lane-stripe", -.16, .16, -.18, lineMat));
-
       const trackPoint = (t, offset = 0) => coursePoint(t, offset);
-
       const dashMat = material("dash", "#bac6c9", 0, .7, true);
       for (let i = 0; i < 80; i++) {
-        const t = i / 80;
-        const p = trackPoint(t);
+        const t = i / 80, p = trackPoint(t);
         const dash = BABYLON.MeshBuilder.CreateBox("dash-" + i, { width: .18, height: .035, depth: 1.7 }, scene);
         dash.position.set(p.x, -.14, p.z);
         dash.rotation.y = p.yaw;
@@ -535,6 +602,7 @@
         racewayMeshes.push(dash);
       }
 
+      // --- RALLY TRACK ---
       const rallywayMeshes = [];
       const rallyPointForMesh = (t, offset) => rallyPoint(t, offset);
       rallywayMeshes.push(ovalRing("rally-road-base", -ROAD_WIDTH / 2, ROAD_WIDTH / 2, -.18, roadMat, 360, rallyPointForMesh));
@@ -551,9 +619,10 @@
         rallywayMeshes.push(dash);
       }
 
-      racewayMeshes.forEach((mesh) => { mesh.isVisible = false; });
-      rallywayMeshes.forEach((mesh) => { mesh.isVisible = false; });
+      racewayMeshes.forEach(m => m.isVisible = false);
+      rallywayMeshes.forEach(m => m.isVisible = false);
 
+      // --- STADIUM DECORATION ---
       function addStadium() {
         const turfMat = material("stadium-grass", "#326b40", .02, .94);
         const fieldLineMat = material("stadium-field-lines", "#edf3dc", 0, .7, true);
@@ -565,10 +634,8 @@
         const supportMat = material("stadium-supports", "#a4afb7", .48, .4);
         const floodlightMat = material("stadium-floodlights", "#fff4d5", 0, .28, true);
 
-        const base = ovalRing("stadium-concourse", 25, 34, -.02, structure, 288, bowlPoint);
-        const shell = ovalRing("stadium-outer-shell", 21, 25.2, 4.2, structure, 288, bowlPoint);
-        base.isPickable = false;
-        shell.isPickable = false;
+        ovalRing("stadium-concourse", 25, 34, -.02, structure, 288, bowlPoint).isPickable = false;
+        ovalRing("stadium-outer-shell", 21, 25.2, 4.2, structure, 288, bowlPoint).isPickable = false;
 
         const field = BABYLON.MeshBuilder.CreateGround("stadium-playing-field", { width: 148, height: 80 }, scene);
         field.position.y = -.025;
@@ -692,6 +759,7 @@
       }
       addStadium();
 
+      // --- CAR CREATION ---
       const carShadowMat = material("car-shadow", "#090d12");
       carShadowMat.alpha = .25;
       carShadowMat.disableLighting = true;
@@ -769,6 +837,7 @@
         return root;
       }
 
+      // --- GARAGE UI ---
       const garage = document.getElementById("garage");
       carSpecs.forEach((car, index) => {
         const button = document.createElement("button");
@@ -783,10 +852,11 @@
         garage.appendChild(button);
       });
 
+      // --- DRIVER MANAGEMENT ---
       function makeDriver({ name, specIndex, progress = 0, lane = 0, isPlayer = false, playerTwo = false, skill = .78, freeWorld = false, worldX = 0, worldZ = 0, yaw = 0 }) {
         const spec = carSpecs[specIndex % carSpecs.length];
         const mesh = makeCar(name, spec.color, isPlayer ? .9 : .77);
-        const driver = { name, spec, mesh, progress, lane, speed: 0, isPlayer, playerTwo, skill, finished: false, finishTime: 0, gear: 1, freeWorld, worldX, worldZ, yaw };
+        const driver = { name, spec, mesh, progress, lane, speed: 0, isPlayer, playerTwo, skill, finished: false, finishTime: 0, gear: 1, freeWorld, worldX, worldZ, yaw, driftAngle: 0 };
         drivers.push(driver);
         return driver;
       }
@@ -799,11 +869,11 @@
         }
         const point = trackPoint(driver.progress, driver.lane);
         driver.mesh.position.set(point.x, -.05, point.z);
-        driver.mesh.rotation.y = point.yaw;
+        driver.mesh.rotation.y = point.yaw + driver.driftAngle;
       }
 
       function resetRace() {
-        drivers.forEach((driver) => {
+        drivers.forEach(driver => {
           driver.mesh.dispose(false, false);
           driver.mesh.metadata.paintMaterial.dispose();
         });
@@ -811,15 +881,15 @@
         raceMode = document.getElementById("raceMode").value;
         selectedTrack = document.getElementById("trackChoice").value;
         const isFreeWorld = raceMode === "free";
-        racewayMeshes.forEach((mesh) => { mesh.isVisible = !isFreeWorld && selectedTrack === "stadium"; });
-        rallywayMeshes.forEach((mesh) => { mesh.isVisible = !isFreeWorld && selectedTrack === "rally"; });
+        racewayMeshes.forEach(mesh => { mesh.isVisible = !isFreeWorld && selectedTrack === "stadium"; });
+        rallywayMeshes.forEach(mesh => { mesh.isVisible = !isFreeWorld && selectedTrack === "rally"; });
+        // Difficulty scaling: higher base for rally, then scale with track
+        difficulty = selectedTrack === "rally" ? 1.1 : 1.0;
         if (isFreeWorld) {
           makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, isPlayer: true, freeWorld: true, worldX: 0, worldZ: -220, yaw: 0 });
           drivers.forEach(updateDriverMesh);
-          camera.setTarget(new BABYLON.Vector3(0, 1, -220));
-          camera.alpha = Math.PI / 2;
-          camera.beta = .94;
-          camera.radius = 19;
+          setCameraMode("chase");
+          followCamera(0, -220, 0, performance.now());
           return;
         }
         makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, progress: .012, lane: raceMode === "local" ? 2.5 : 0, isPlayer: true });
@@ -835,25 +905,98 @@
             specIndex: spec,
             progress: -.016 * (i + 1),
             lane: (i % 2 ? -1 : 1) * (1.2 + (i % 3) * .8),
-            skill: .75 + (i % 3) * .07
+            skill: (.75 + (i % 3) * .07) * difficulty
           });
         }
         drivers.forEach(updateDriverMesh);
         const startPoint = trackPoint(drivers[0].progress, drivers[0].lane);
-        const aheadPoint = trackPoint(drivers[0].progress + .009, drivers[0].lane);
-        camera.setTarget(new BABYLON.Vector3(startPoint.x, .6, startPoint.z));
-        camera.alpha = Math.atan2(startPoint.x - aheadPoint.x, startPoint.z - aheadPoint.z);
-        camera.beta = 1.05;
-        camera.radius = 19;
+        setCameraMode("chase");
+        followCamera(startPoint.x, startPoint.z, startPoint.yaw, performance.now(), .6);
       }
 
+      // --- UI ELEMENTS ---
       const menu = document.getElementById("menu");
       const hud = document.getElementById("hud");
       const countdown = document.getElementById("countdown");
       const gearDisplay = document.getElementById("gearDisplay");
       const speedDisplay = document.getElementById("speedDisplay");
       const leaderboard = document.getElementById("leaderboard");
+      const cameraButtons = [...document.querySelectorAll(".camera-button")];
+      let cameraMode = "chase";
 
+      function setCameraMode(mode) {
+        cameraMode = mode;
+        cameraButtons.forEach(button => button.classList.toggle("active", button.dataset.camera === mode));
+      }
+
+      function followCamera(targetX, targetZ, heading, now, targetHeight = 1.1) {
+        const chaseAlpha = Math.PI / 2 - heading;
+        let alpha = chaseAlpha, beta = .94, radius = 20;
+        let focusX = targetX, focusY = targetHeight, focusZ = targetZ;
+        if (cameraMode === "hood") {
+          focusX -= Math.sin(heading) * 2.8;
+          focusY = 1.45;
+          focusZ -= Math.cos(heading) * 2.8;
+          beta = 1.34;
+          radius = 6;
+        } else if (cameraMode === "roof") {
+          focusY = .2;
+          beta = .22;
+          radius = 32;
+        } else if (cameraMode === "orbit") {
+          alpha = now * .00012;
+          beta = .96;
+          radius = 25;
+        } else {
+          radius = drivers.find(d => d.isPlayer && !d.playerTwo)?.speed > 130 ? 24 : 20;
+        }
+        camera.setTarget(new BABYLON.Vector3(focusX, focusY, focusZ));
+        camera.alpha = alpha;
+        camera.beta = beta;
+        camera.radius = radius;
+      }
+
+      cameraButtons.forEach(button => button.addEventListener("click", () => setCameraMode(button.dataset.camera)));
+      const cameraModes = ["chase", "hood", "roof", "orbit"];
+      function cycleCamera() {
+        const index = cameraModes.indexOf(cameraMode);
+        setCameraMode(cameraModes[(index + 1) % cameraModes.length]);
+      }
+
+      // --- SKETCHFAB MODELS ---
+      const modelCatalog = {
+        sports: { name: "Low Poly Sports Car", creator: "Jorma Rysky", creatorUrl: "https://sketchfab.com/Rysky", id: "b81cba56aebc412c95789c2f90e9dc4c" },
+        race: { name: "Low-poly sports car", creator: "JUFF", creatorUrl: "https://sketchfab.com/Juff22", id: "23dfdeb55dc24970b36065afaab7a8a5" },
+        bmw: { name: "Low Poly BMW i8", creator: "Shubham7997", creatorUrl: "https://sketchfab.com/Shubham7997", id: "bcb724f1194b46a58ab9bba32373da01" }
+      };
+      const modelDialog = document.getElementById("modelDialog");
+      const sketchfabViewer = document.getElementById("sketchfabViewer");
+      const modelChoice = document.getElementById("modelChoice");
+      const modelAttribution = document.getElementById("modelAttribution");
+
+      function showSketchfabModel() {
+        const model = modelCatalog[modelChoice.value];
+        if (!model) return;
+        const modelSlug = model.name.toLowerCase().replaceAll(" ", "-");
+        const modelUrl = `https://sketchfab.com/3d-models/${modelSlug}-${model.id}`;
+        sketchfabViewer.src = `https://sketchfab.com/models/${model.id}/embed?autostart=1&ui_theme=dark`;
+        modelAttribution.innerHTML = `“<a href="${modelUrl}" target="_blank" rel="noopener noreferrer">${model.name}</a>” by <a href="${model.creatorUrl}" target="_blank" rel="noopener noreferrer">${model.creator}</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Interactive 3D model hosted by Sketchfab.`;
+      }
+
+      function closeSketchfabModels() {
+        modelDialog.classList.remove("open");
+        sketchfabViewer.src = "about:blank";
+      }
+
+      document.getElementById("openModelsButton").addEventListener("click", () => {
+        modelDialog.classList.add("open");
+        showSketchfabModel();
+      });
+      document.getElementById("closeModelsButton").addEventListener("click", closeSketchfabModels);
+      modelChoice.addEventListener("change", showSketchfabModel);
+      modelDialog.addEventListener("click", event => { if (event.target === modelDialog) closeSketchfabModels(); });
+
+      // --- GAME FLOW ---
       function startRace() {
         resetRace();
         menu.classList.add("hidden");
@@ -886,15 +1029,21 @@
 
       document.getElementById("startButton").addEventListener("click", startRace);
       document.getElementById("garageButton").addEventListener("click", showGarage);
-      document.addEventListener("keydown", (event) => {
+
+      // --- KEYBOARD & TOUCH ---
+      document.addEventListener("keydown", event => {
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
         keys.add(event.key.toLowerCase());
-        if (event.key === "Escape") showGarage();
+        if (event.key === "Escape" && modelDialog.classList.contains("open")) closeSketchfabModels();
+        else if (event.key === "Escape") showGarage();
+        if (event.key.toLowerCase() === "c") cycleCamera();
+        const viewIndex = Number(event.key) - 1;
+        if (viewIndex >= 0 && viewIndex < cameraModes.length) setCameraMode(cameraModes[viewIndex]);
       });
-      document.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
-      document.querySelectorAll(".touch-controls button").forEach((button) => {
+      document.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+      document.querySelectorAll(".touch-controls button").forEach(button => {
         const control = button.dataset.control;
-        button.addEventListener("pointerdown", (event) => { event.preventDefault(); touch.add(control); });
+        button.addEventListener("pointerdown", event => { event.preventDefault(); touch.add(control); });
         for (const eventName of ["pointerup", "pointercancel", "pointerleave"]) {
           button.addEventListener(eventName, () => touch.delete(control));
         }
@@ -914,38 +1063,42 @@
         };
       }
 
+      // --- FREE DRIVE (physics with mass and grip) ---
       function updateFreeDrive(dt) {
-        const driver = drivers.find((item) => item.isPlayer);
+        const driver = drivers.find(item => item.isPlayer);
         if (!driver) return;
         const input = getInput(driver);
-        if (input.throttle) driver.speed += driver.spec.accel * 55 * dt;
-        else driver.speed -= 13 * dt;
-        if (input.brake) driver.speed -= 100 * dt;
+        const mass = driver.spec.mass || 1.0;
+        const grip = driver.spec.grip || 0.95;
+        
+        // Physics with mass affecting acceleration
+        if (input.throttle) driver.speed += (driver.spec.accel * 55 / mass) * dt;
+        else driver.speed -= (13 / mass) * dt;
+        if (input.brake) driver.speed -= (100 / mass) * dt;
 
         driver.speed = Math.max(0, Math.min(driver.spec.maxSpeed, driver.speed));
-        const steering = input.steer * (.12 + driver.speed * .0024) * dt;
+        
+        // Steering with grip affecting turn rate
+        const steering = input.steer * (.12 + driver.speed * .0024) * grip * dt;
         driver.yaw += steering * (driver.speed < 5 ? .55 : 1);
 
         const distance = driver.speed / 3.6 * dt;
         const nextX = driver.worldX - Math.sin(driver.yaw) * distance;
         const nextZ = driver.worldZ - Math.cos(driver.yaw) * distance;
-        if (nextZ > updateSatelliteTiles.northWorldLimit || nextZ < updateSatelliteTiles.southWorldLimit) {
+        if (nextZ > updateMapTiles.northWorldLimit || nextZ < updateMapTiles.southWorldLimit) {
           driver.speed = Math.max(0, driver.speed - 45 * dt);
         } else {
           driver.worldX = nextX;
           driver.worldZ = nextZ;
         }
 
-        updateSatelliteTiles(driver.worldX, driver.worldZ);
+        updateMapTiles(driver.worldX, driver.worldZ);
         updateDriverMesh(driver);
         const gear = shiftGear(driver);
         speedDisplay.textContent = Math.round(driver.speed);
         gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
 
-        camera.setTarget(new BABYLON.Vector3(driver.worldX, 1.1, driver.worldZ));
-        camera.alpha = Math.PI / 2 - driver.yaw;
-        camera.beta = .94;
-        camera.radius = driver.speed > 130 ? 23 : 19;
+        followCamera(driver.worldX, driver.worldZ, driver.yaw, performance.now());
       }
 
       function shiftGear(driver) {
@@ -957,20 +1110,22 @@
         return gear;
       }
 
+      // --- RACE LEADERBOARD & UPDATE ---
       function updateLeaderboard() {
         const ranked = [...drivers].sort((a, b) => b.progress - a.progress);
-        const playerRank = ranked.findIndex((driver) => driver.isPlayer && !driver.playerTwo) + 1;
+        const playerRank = ranked.findIndex(driver => driver.isPlayer && !driver.playerTwo) + 1;
         document.getElementById("positionDisplay").textContent = `${playerRank} / ${drivers.length}`;
         leaderboard.innerHTML = ranked.map((driver, index) => {
           const label = driver.playerTwo ? "PLAYER 2" : driver.name;
           const playerClass = driver.isPlayer ? " player" : "";
           return `<div class="leader-row${playerClass}"><span>${index + 1}. ${label}</span><span>${Math.max(0, Math.floor(driver.progress * LAPS * 100))}%</span></div>`;
         }).join("");
-        const player = drivers.find((driver) => driver.isPlayer && !driver.playerTwo);
+        const player = drivers.find(driver => driver.isPlayer && !driver.playerTwo);
         const lap = Math.min(LAPS, Math.floor(Math.max(0, player.progress) * LAPS) + 1);
         document.getElementById("lapDisplay").textContent = `LAP ${lap} / ${LAPS}`;
       }
 
+      // --- RACE UPDATE (with drift and difficulty) ---
       function updateRace(dt, now) {
         if (raceState === "countdown") {
           const elapsed = now - countdownAt;
@@ -990,12 +1145,20 @@
           if (driver.isPlayer) {
             const input = getInput(driver);
             const handling = driver.spec.handling;
-            if (input.throttle) driver.speed += driver.spec.accel * 50 * dt;
-            else driver.speed -= 17 * dt;
-            if (input.brake) driver.speed -= 94 * dt;
+            const mass = driver.spec.mass || 1.0;
+            const grip = driver.spec.grip || 0.95;
+            
+            if (input.throttle) driver.speed += (driver.spec.accel * 50 / mass) * dt;
+            else driver.speed -= (17 / mass) * dt;
+            if (input.brake) driver.speed -= (94 / mass) * dt;
             driver.speed = Math.max(0, Math.min(driver.spec.maxSpeed, driver.speed));
+            
+            // Drift effect based on speed and drift stat
             const steeringScale = .06 + driver.speed / 3000;
-            driver.lane += input.steer * steeringScale * handling * dt * 60;
+            const driftFactor = input.steer !== 0 ? (driver.spec.drift || 1.0) * (driver.speed / 200) : 0;
+            driver.driftAngle = BABYLON.Scalar.Lerp(driver.driftAngle, -input.steer * driftFactor * 0.15, 0.08);
+            driver.lane += input.steer * steeringScale * handling * grip * dt * 60;
+            
             if (Math.abs(driver.lane) > ROAD_WIDTH * .44) {
               driver.lane = Math.sign(driver.lane) * ROAD_WIDTH * .44;
               driver.speed = Math.max(0, driver.speed - 22 * dt);
@@ -1006,6 +1169,7 @@
             driver.speed = Math.max(105, Math.min(driver.spec.maxSpeed * driver.skill, driver.speed));
             driver.lane += Math.sin(now / 2200 + driver.progress * 14) * .1 * dt;
             driver.lane = Math.max(-4.4, Math.min(4.4, driver.lane));
+            driver.driftAngle *= 0.9;
           }
 
           const gear = shiftGear(driver);
@@ -1018,6 +1182,7 @@
           const distanceFraction = speedKmPerSecond * dt / trackLengths[selectedTrack];
           driver.progress += distanceFraction;
 
+          // Collision avoidance
           for (const rival of drivers) {
             if (rival === driver || Math.abs(rival.lane - driver.lane) > 2.2) continue;
             if (Math.abs(rival.progress - driver.progress) < .0032) {
@@ -1039,13 +1204,12 @@
         }
         updateLeaderboard();
 
-        const leadPlayer = drivers.find((driver) => driver.isPlayer && !driver.playerTwo);
+        const leadPlayer = drivers.find(driver => driver.isPlayer && !driver.playerTwo);
         const point = trackPoint(leadPlayer.progress, leadPlayer.lane);
-        const lookAhead = trackPoint(leadPlayer.progress + .009, leadPlayer.lane);
-        camera.setTarget(new BABYLON.Vector3(point.x, .6, point.z));
-        camera.alpha = Math.atan2(point.x - lookAhead.x, point.z - lookAhead.z);
+        followCamera(point.x, point.z, point.yaw, now, .6);
       }
 
+      // --- RENDER LOOP ---
       engine.runRenderLoop(() => {
         const dt = Math.min(engine.getDeltaTime() / 1000, .04);
         if (raceState === "free") updateFreeDrive(dt);
