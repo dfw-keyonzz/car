@@ -19,21 +19,32 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body { overflow: hidden; background: var(--bg); color: #f5f7f8; }
+    body.christmas-theme { --lime: #e85b68; --lime-dark: #ad3344; --bg: #071510; }
+    body.christmas-theme .screen { background: linear-gradient(90deg, rgba(5,16,12,.94), rgba(8,28,20,.78) 58%, rgba(12,35,23,.4)); }
+    body.christmas-theme .eyebrow, body.christmas-theme h1 em, body.christmas-theme .garage-wallet { color: #f0c86b; }
+    body.christmas-theme .primary { color: #fff4e8; background: linear-gradient(135deg, #c82f45, #7d1e35); box-shadow: 0 0 28px rgba(211,54,69,.28); }
+    body.christmas-theme .primary:hover { box-shadow: 0 0 42px rgba(236,87,97,.42); }
+    body.christmas-theme .brand span { color: #e85b68; }
     button, select { font: inherit; }
     button { color: inherit; cursor: pointer; border: none; background: none; }
     #renderCanvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; touch-action: none; display: block; }
     
     .grain { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: .12; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.27' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+    .snowfall { display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .5; background-image: radial-gradient(2px 2px at 30px 40px, rgba(255,255,255,.9) 50%, transparent 100%), radial-gradient(1.5px 1.5px at 110px 120px, rgba(220,244,255,.8) 50%, transparent 100%), radial-gradient(2px 2px at 190px 70px, rgba(255,255,255,.75) 50%, transparent 100%); background-size: 220px 190px; animation: snowfall-drift 12s linear infinite; }
+    body.christmas-theme .snowfall { display: block; }
+    @keyframes snowfall-drift { to { background-position: 0 190px, 30px 220px, -20px 170px; } }
     
     .topbar { position: fixed; z-index: 3; top: 0; left: 0; right: 0; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
     .brand { font-weight: 950; letter-spacing: .12em; font-size: 16px; text-shadow: 0 2px 10px rgba(0,0,0,.5); }
     .brand span { color: var(--lime); }
     .top-label { color: #cbd2d9; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
     
-    .screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 75px 20px 34px; background: linear-gradient(90deg, rgba(10,14,18,.92), rgba(10,14,18,.62) 58%, rgba(10,14,18,.18)); }
+    .screen { position: fixed; z-index: 4; inset: 0; display: grid; place-items: center; padding: 75px 20px 34px; overflow-y: auto; background: linear-gradient(90deg, rgba(10,14,18,.92), rgba(10,14,18,.62) 58%, rgba(10,14,18,.18)); }
     .screen.hidden { display: none; }
     
-    .menu { width: min(1050px, 100%); }
+    .menu { width: min(1050px, 100%); margin-block: auto; }
+    .garage-heading { display: flex; align-items: center; gap: 12px; }
+    .garage-heading .field-label { margin-bottom: 0; }
     .eyebrow { color: var(--lime); text-transform: uppercase; font-weight: 800; font-size: 11px; letter-spacing: .26em; margin-bottom: 6px; }
     h1 { font-size: clamp(44px, 8vw, 92px); line-height: .85; letter-spacing: -.08em; margin: 10px 0 16px; max-width: 720px; text-transform: uppercase; text-shadow: 0 4px 30px rgba(0,0,0,.6); }
     h1 em { color: var(--lime); font-style: normal; }
@@ -85,6 +96,11 @@
     .speed { font-size: 52px; font-weight: 900; line-height: .95; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
     .unit { font-size: 10px; color: var(--muted); letter-spacing: .16em; }
     .gear { color: var(--lime); font-weight: 900; font-size: 13px; letter-spacing: .12em; margin-top: 6px; }
+    .drift-card { position: absolute; left: 24px; bottom: 106px; width: 210px; padding: 10px 12px; }
+    .drift-heading { display: flex; justify-content: space-between; gap: 8px; color: #d7e1e9; font-size: 9px; font-weight: 850; letter-spacing: .12em; }
+    .drift-meter { height: 7px; margin-top: 8px; overflow: hidden; background: rgba(255,255,255,.12); border-radius: 6px; }
+    .drift-meter span { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #39e6c1, #c7ff49, #ffb347); box-shadow: 0 0 12px rgba(199,255,73,.65); transition: width .08s linear; }
+    .drift-status { margin-top: 5px; color: var(--muted); font-size: 9px; letter-spacing: .08em; }
     
     .race-card { position: absolute; top: 72px; left: 50%; transform: translateX(-50%); padding: 10px 18px; text-align: center; min-width: 160px; }
     .race-stat { font-size: 19px; font-weight: 850; }
@@ -116,12 +132,42 @@
     .model-viewer { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #090d12; }
     .model-attribution { padding: 11px 17px; color: #aab5bf; font-size: 11px; line-height: 1.6; }
     .model-attribution a { color: #e9f2f7; text-decoration: underline; text-underline-offset: 2px; }
+
+    .lobby-panel { width: min(760px, 100%); }
+    .lobby-body { display: grid; gap: 14px; padding: 0 17px 18px; }
+    .lobby-browser { display: grid; gap: 12px; }
+    .lobby-name-row, .lobby-actions, .lobby-join-row, .room-heading { display: flex; align-items: center; gap: 8px; }
+    .lobby-name-row label { min-width: 90px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+    .lobby-body input { min-width: 0; padding: 10px 12px; color: white; background: #1b232c; border: 1px solid #394550; border-radius: 2px; outline: none; }
+    .lobby-body input:focus { border-color: var(--lime); }
+    #playerName { flex: 1; }
+    #roomCode { width: 150px; text-transform: uppercase; letter-spacing: .16em; }
+    .lobby-actions > button { flex: 1; }
+    .lobby-status { min-height: 18px; color: #cbd2d9; font-size: 11px; line-height: 1.5; }
+    .lobby-status.error { color: #ff8290; }
+    .room-list { display: grid; gap: 6px; max-height: 250px; overflow-y: auto; }
+    .room-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.035); }
+    .room-row-info { min-width: 0; color: #e5ebef; font-size: 11px; line-height: 1.5; }
+    .room-row-info small { display: block; color: var(--muted); font-size: 9px; }
+    .room-heading { justify-content: space-between; }
+    .room-heading strong { color: var(--lime); font-size: 13px; letter-spacing: .1em; }
+    .room-code { color: #fff; font-weight: 900; letter-spacing: .18em; }
+    .room-roster { color: #cbd2d9; font-size: 11px; line-height: 1.7; }
+    .room-footer { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .room-empty { padding: 16px; color: var(--muted); font-size: 11px; text-align: center; border: 1px dashed rgba(255,255,255,.16); }
+    .admin-panel { width: min(560px, 100%); }
+    .admin-body { display: grid; gap: 14px; padding: 0 17px 18px; }
+    .admin-notice { color: #c3ced7; font-size: 11px; line-height: 1.6; }
+    .admin-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .admin-actions button { min-height: 46px; }
+    .admin-status { min-height: 18px; color: var(--lime); font-size: 11px; }
     
     .camera-help { position: absolute; left: 50%; top: 58px; transform: translateX(-50%); color: rgba(234,241,247,.6); font-size: 9px; letter-spacing: .12em; }
     .countdown { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(70px, 14vw, 150px); font-weight: 1000; letter-spacing: -.08em; color: var(--lime); text-shadow: 0 5px 40px rgba(0,0,0,.5); }
     
     .touch-controls { position: absolute; bottom: 22px; right: 22px; display: none; gap: 10px; pointer-events: auto; }
     .touch-controls button { width: 60px; height: 60px; background: rgba(14,20,25,.8); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; font-size: 22px; touch-action: none; transition: background .1s; }
+    .touch-controls button[data-control="drift"] { width: 56px; color: #ffc96a; font-size: 10px; font-weight: 900; letter-spacing: .08em; }
     .touch-controls button:active { background: rgba(199,255,73,.25); border-color: var(--lime); }
     
     @media (pointer: coarse) { .touch-controls { display: flex; } .controls { display: none; } }
@@ -134,6 +180,10 @@
       .actions { margin-top: 12px; }
       .speed-card { left: 10px; bottom: 12px; min-width: 110px; padding: 9px 12px; }
       .speed { font-size: 38px; }
+      .drift-card { left: 10px; bottom: 94px; width: 164px; padding: 8px 10px; }
+      .touch-controls { right: 8px; bottom: 12px; gap: 6px; }
+      .touch-controls button { width: 48px; height: 54px; font-size: 18px; }
+      .touch-controls button[data-control="drift"] { width: 44px; font-size: 9px; }
       .right-stack { right: 8px; top: 62px; width: 138px; }
       .race-card { top: 12px; min-width: 120px; padding: 8px 12px; }
       .race-controls { right: 8px; top: 12px; }
@@ -143,6 +193,8 @@
       .model-dialog { padding: 10px; }
       .model-header { flex-wrap: wrap; }
       .model-select { width: 100%; }
+      .lobby-name-row, .lobby-join-row { align-items: stretch; flex-direction: column; }
+      #roomCode { width: 100%; }
       .leaderboard { display: none; }
       h1 { font-size: clamp(34px, 12vw, 60px); }
     }
@@ -157,6 +209,7 @@
 <body>
   <canvas id="renderCanvas" aria-label="3D racing game"></canvas>
   <div class="grain"></div>
+  <div class="snowfall" aria-hidden="true"></div>
   <header class="topbar">
     <div class="brand">FULL<span>THROTTLE</span></div>
     <div class="top-label">Open city · Free drive</div>
@@ -184,7 +237,7 @@
           </select>
         </div>
         <div class="field">
-          <div style="display:flex;align-items:center;gap:12px">
+          <div class="garage-heading">
             <span class="field-label">Car store · choose or unlock a ride</span>
             <span class="garage-wallet" id="garageWallet" aria-live="polite"></span>
           </div>
@@ -197,7 +250,10 @@
       </div>
       <div class="actions">
         <button id="startButton" class="primary">Start your engine →</button>
-        <span class="hint">The live street map needs internet; online races need a game server.</span>
+        <button id="openLobbyButton" class="showcase-button">Global multiplayer</button>
+        <button id="openAdminButton" class="showcase-button" type="button">Admin cheats</button>
+        <button id="christmasButton" class="showcase-button" type="button">Christmas event</button>
+        <span class="hint">Join public races or host a private room with an invite code.</span>
       </div>
       <div class="gallery-action" style="margin-top:14px">
         <button id="openModelsButton" class="showcase-button">↗ View Sketchfab car models</button>
@@ -211,6 +267,7 @@
       <div class="controls">
         <span><kbd>W</kbd> accelerate · P2 <kbd>↑</kbd></span>
         <span><kbd>S</kbd> brake · P2 <kbd>↓</kbd></span>
+        <span><kbd>SHIFT</kbd> + steer to drift and build boost</span>
         <span><kbd>A</kbd> <kbd>D</kbd> steer · P2 <kbd>←</kbd> <kbd>→</kbd></span>
         <span><kbd>1–4</kbd> camera · <kbd>C</kbd> cycle views</span>
         <span><kbd>ESC</kbd> garage</span>
@@ -225,6 +282,11 @@
       <div class="leaderboard hud-card" id="leaderboard"></div>
     </div>
     <div class="speed-card hud-card"><div class="speed-line"><span class="speed" id="speedDisplay">0</span><span class="unit">KM/H</span></div><div class="gear" id="gearDisplay">N · IDLE</div></div>
+    <div class="drift-card hud-card">
+      <div class="drift-heading"><span>DRIFT BOOST</span><span id="driftPercent">0%</span></div>
+      <div class="drift-meter" id="driftMeter" role="progressbar" aria-label="Drift boost charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="driftChargeBar"></span></div>
+      <div class="drift-status" id="driftStatus">SHIFT + STEER TO CHARGE</div>
+    </div>
     <button id="garageButton" class="quiet-button race-controls">← Garage <kbd>ESC</kbd></button>
     <div id="cameraBar" class="camera-bar hud-card" aria-label="Camera views">
       <button class="camera-button active" data-camera="chase" title="Chase camera (1)">Chase</button>
@@ -239,6 +301,7 @@
       <button data-control="right" aria-label="Steer right">→</button>
       <button data-control="brake" aria-label="Brake">▼</button>
       <button data-control="accelerate" aria-label="Accelerate">▲</button>
+      <button data-control="drift" aria-label="Hold to drift">DRIFT</button>
     </div>
   </div>
   <div id="mapStatus" class="map-status" role="status" aria-live="polite"></div>
@@ -258,11 +321,80 @@
       <div id="modelAttribution" class="model-attribution"></div>
     </div>
   </section>
+  <section id="lobbyDialog" class="model-dialog" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
+    <div class="model-panel lobby-panel">
+      <div class="model-header">
+        <span id="lobbyTitle" class="model-title">Global multiplayer · race rooms</span>
+        <button id="closeLobbyButton" class="quiet-button" type="button">Close ×</button>
+      </div>
+      <div class="lobby-body">
+        <div id="roomBrowser" class="lobby-browser">
+          <div class="lobby-name-row">
+            <label for="playerName">Racer name</label>
+            <input id="playerName" maxlength="24" value="Street Racer" autocomplete="nickname">
+          </div>
+          <div class="lobby-actions">
+            <button id="hostPublicButton" class="showcase-button" type="button">Host public room</button>
+            <button id="hostPrivateButton" class="showcase-button" type="button">Host private room</button>
+          </div>
+          <div class="lobby-join-row">
+            <input id="roomCode" maxlength="8" placeholder="ROOM CODE" aria-label="Private or public room code">
+            <button id="joinCodeButton" class="showcase-button" type="button">Join with code</button>
+          </div>
+          <div class="room-heading">
+            <span class="field-label">Public rooms</span>
+            <button id="refreshRoomsButton" class="quiet-button" type="button">Refresh</button>
+          </div>
+          <div id="publicRooms" class="room-list" aria-live="polite"></div>
+        </div>
+        <section id="activeRoom" hidden>
+          <div class="room-heading">
+            <strong id="activeRoomName"></strong>
+            <span id="activeRoomVisibility" class="field-label"></span>
+          </div>
+          <p id="activeRoomCode"></p>
+          <p id="roomRoster" class="room-roster"></p>
+          <div class="room-footer">
+            <button id="copyInviteButton" class="showcase-button" type="button">Copy invite code</button>
+            <button id="startOnlineRaceButton" class="primary" type="button">Start online race</button>
+            <button id="leaveRoomButton" class="quiet-button" type="button">Leave room</button>
+          </div>
+        </section>
+        <div id="lobbyStatus" class="lobby-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <section id="adminDialog" class="model-dialog" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="model-panel admin-panel">
+      <div class="model-header">
+        <span id="adminTitle" class="model-title">Admin panel · local sandbox</span>
+        <button id="closeAdminButton" class="quiet-button" type="button">Close ×</button>
+      </div>
+      <div class="admin-body">
+        <p class="admin-notice">These cheats change only this browser's save. They are disabled during online races and do not affect other players.</p>
+        <div class="admin-actions">
+          <button id="grantCreditsButton" class="showcase-button" type="button">Grant 10,000 credits</button>
+          <button id="unlockCarsButton" class="showcase-button" type="button">Unlock every car</button>
+          <button id="toggleSpeedCheatButton" class="showcase-button" type="button" aria-pressed="false">Super speed: OFF</button>
+        </div>
+        <div id="adminStatus" class="admin-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
 
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     (() => {
       "use strict";
+      const christmasMode = new URLSearchParams(location.search).get("christmas") === "1";
+      if (christmasMode) {
+        document.body.classList.add("christmas-theme");
+        document.title = "FULL THROTTLE — Holiday Rally";
+        document.querySelector(".top-label").textContent = "Holiday season · Pasadena";
+        document.getElementById("christmasButton").hidden = true;
+      }
+      document.getElementById("christmasButton").addEventListener("click", () => { location.href = "/christmas.html"; });
 
       const carSpecs = [
         { name: "VOLT GT", color: "#cbff45", maxSpeed: 224, accel: 1.02, handling: 1.03, drift: 0.95, mass: 1.0, grip: 0.95, price: 0, skill: "Balanced grip" },
@@ -279,10 +411,12 @@
       const engine = new BABYLON.Engine(canvas, true, { stencil: true });
       engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
       const scene = new BABYLON.Scene(engine);
-      scene.clearColor = new BABYLON.Color4(0.035, 0.055, 0.075, 1);
+      scene.clearColor = christmasMode
+        ? new BABYLON.Color4(0.025, 0.075, 0.055, 1)
+        : new BABYLON.Color4(0.035, 0.055, 0.075, 1);
       scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-      scene.fogDensity = 0.00065;
-      scene.fogColor = new BABYLON.Color3(0.055, 0.075, 0.105);
+      scene.fogDensity = christmasMode ? 0.0008 : 0.00065;
+      scene.fogColor = christmasMode ? new BABYLON.Color3(.045, .12, .09) : new BABYLON.Color3(0.055, 0.075, 0.105);
 
       const TRACK_A = 220, TRACK_B = 145, ROAD_WIDTH = 20, LAPS = 3;
       const MAP_CENTER = { latitude: 34.1613, longitude: -118.1676 };
@@ -319,8 +453,26 @@
         }
       }
       let selectedCar = 0, showcaseCar = 0, raceMode = "free", selectedTrack = "stadium";
+      const adminCheats = { superSpeed: false };
+      const adventRewards = [250, 250, 300, 250, 350, 300, 400, 300, 350, 350, 400, 400, 450, 450, 500, 450, 500, 500, 550, 550, 600, 650, 750, 1500];
+      const adventAwardedDays = new Set();
+      try {
+        const savedAdventAwards = JSON.parse(localStorage.getItem("fullThrottleAdventAwardsV1") || "[]");
+        if (Array.isArray(savedAdventAwards)) savedAdventAwards.forEach(key => {
+          if (typeof key === "string" && /^\d{4}-(?:[1-9]|1\d|2[0-4])$/.test(key)) adventAwardedDays.add(key);
+        });
+      } catch (error) {
+        console.warn("Saved advent rewards could not be read.", error);
+      }
       let raceStartedAt = 0, raceState = "menu", countdownAt = 0, finished = false;
       let difficulty = 1.0; // difficulty scaling
+      const onlinePlayers = new Map();
+      const onlineAuthorizedPeerIds = new Set();
+      let onlinePeer = null, onlineRoom = null, onlineToken = null, onlineHost = false;
+      let onlineGuestConnection = null, onlineHeartbeat = null, onlineRoomPoll = null, onlineSnapshot = null;
+      let onlineGuestStarted = false, onlineGuestAwarded = false, onlineActionPending = false;
+      let onlineGuestReward = 0;
+      let onlineLastSnapshotAt = 0, onlineLastInputAt = 0;
 
       // --- CAMERA ---
       const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2, 1.05, 19, BABYLON.Vector3.Zero(), scene);
@@ -370,17 +522,107 @@
       };
 
       // --- MATERIALS ---
-      const grassMat = material("city-ground", "#26333c", 0, 1);
+      const grassMat = new BABYLON.PBRMaterial("city-ground", scene);
+      grassMat.albedoColor = color("#78936b");
+      grassMat.metallic = 0;
+      grassMat.roughness = .98;
       const roadMat = material("asphalt", "#292e35", 0, .95);
       const lineMat = material("lane-glow", "#d9f3c1", 0, .6, true);
-      const outerGlow = material("outer-neon", "#35d9cb", 0, .6, true);
-      const innerGlow = material("inner-neon", "#ff4a78", 0, .6, true);
+      const outerGlow = material("outer-neon", christmasMode ? "#35e68b" : "#35d9cb", 0, .6, true);
+      const innerGlow = material("inner-neon", christmasMode ? "#ff445d" : "#ff4a78", 0, .6, true);
       const wallMat = material("barrier", "#59636a", 0, .8);
       const darkMat = material("tire-rubber", "#101317", 0, .95);
       const glassMat = material("glass", "#172b37", .6, .25);
       const metalMat = material("metal", "#b9c4cb", .7, .3);
       const headlightMat = material("headlight", "#e7fff0", 0, .3, true);
       const taillightMat = material("taillight", "#ff344d", 0, .3, true);
+
+      // Audio is created only after a gesture so browser autoplay policies stay satisfied.
+      let audioContext = null, engineOscillator = null, engineGain = null, engineFilter = null, tireNoiseGain = null;
+      let audioNoiseBuffer = null, audioUnavailable = false;
+      function unlockGameAudio() {
+        if (audioUnavailable) return;
+        try {
+          const AudioContextType = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextType) {
+            audioUnavailable = true;
+            return;
+          }
+          if (!audioContext) {
+            audioContext = new AudioContextType();
+            audioNoiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
+            const noise = audioNoiseBuffer.getChannelData(0);
+            for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+
+            engineOscillator = audioContext.createOscillator();
+            engineOscillator.type = "sawtooth";
+            engineFilter = audioContext.createBiquadFilter();
+            engineFilter.type = "lowpass";
+            engineFilter.frequency.value = 520;
+            engineGain = audioContext.createGain();
+            engineGain.gain.value = .0001;
+            engineOscillator.connect(engineFilter);
+            engineFilter.connect(engineGain);
+            engineGain.connect(audioContext.destination);
+            engineOscillator.start();
+
+            const tireNoise = audioContext.createBufferSource();
+            tireNoise.buffer = audioNoiseBuffer;
+            tireNoise.loop = true;
+            const tireFilter = audioContext.createBiquadFilter();
+            tireFilter.type = "bandpass";
+            tireFilter.frequency.value = 1150;
+            tireNoiseGain = audioContext.createGain();
+            tireNoiseGain.gain.value = .0001;
+            tireNoise.connect(tireFilter);
+            tireFilter.connect(tireNoiseGain);
+            tireNoiseGain.connect(audioContext.destination);
+            tireNoise.start();
+          }
+          if (audioContext.state === "suspended") {
+            audioContext.resume().catch(error => console.warn("Game audio could not resume.", error));
+          }
+        } catch (error) {
+          audioUnavailable = true;
+          console.warn("Procedural game audio is unavailable.", error);
+        }
+      }
+
+      function updateGameAudio(driver, input) {
+        if (!audioContext || audioContext.state !== "running" || !engineOscillator || !engineFilter || !engineGain || !tireNoiseGain || !driver) return;
+        const now = audioContext.currentTime;
+        const speedRatio = Math.min(1, driver.speed / driver.spec.maxSpeed);
+        engineOscillator.frequency.setTargetAtTime(42 + speedRatio * 245 + (input.throttle ? 28 : 0), now, .045);
+        engineFilter.frequency.setTargetAtTime(320 + speedRatio * 1250, now, .06);
+        engineGain.gain.setTargetAtTime(.006 + speedRatio * (input.throttle ? .032 : .018), now, .08);
+        const screech = driver.isDrifting ? Math.min(.035, .006 + driver.driftCharge * .026) : .0001;
+        tireNoiseGain.gain.setTargetAtTime(screech, now, .055);
+      }
+
+      function playBoostSound() {
+        if (!audioContext || audioContext.state !== "running" || !audioNoiseBuffer) return;
+        const source = audioContext.createBufferSource();
+        const filter = audioContext.createBiquadFilter();
+        const gain = audioContext.createGain();
+        source.buffer = audioNoiseBuffer;
+        filter.type = "highpass";
+        filter.frequency.value = 850;
+        gain.gain.setValueAtTime(.09, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.0001, audioContext.currentTime + .19);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioContext.destination);
+        source.start();
+        source.stop(audioContext.currentTime + .2);
+      }
+      function silenceGameAudio() {
+        if (!audioContext || audioContext.state !== "running" || !engineGain || !tireNoiseGain) return;
+        const now = audioContext.currentTime;
+        engineGain.gain.setTargetAtTime(.0001, now, .08);
+        tireNoiseGain.gain.setTargetAtTime(.0001, now, .05);
+      }
+      window.addEventListener("pointerdown", unlockGameAudio, { once: true });
+      window.addEventListener("keydown", unlockGameAudio, { once: true });
 
       // --- ROAD TEXTURE ---
       const roadTexture = new BABYLON.DynamicTexture("asphalt-detail", { width: 256, height: 256 }, scene, false);
@@ -403,11 +645,55 @@
       roadMat.diffuseTexture = roadTexture;
       roadMat.diffuseColor = BABYLON.Color3.White();
 
+      // A small, tileable procedural texture keeps the open-world ground from reading as a flat plane.
+      const grassTexture = new BABYLON.DynamicTexture("city-grass-detail", { width: 512, height: 512 }, scene, true);
+      const grassContext = grassTexture.getContext();
+      grassContext.fillStyle = "#718b60";
+      grassContext.fillRect(0, 0, 512, 512);
+      let grassSeed = 1409;
+      const grassRandom = () => {
+        grassSeed = (grassSeed * 16807) % 2147483647;
+        return grassSeed / 2147483647;
+      };
+      for (let i = 0; i < 18000; i++) {
+        const x = grassRandom() * 512, y = grassRandom() * 512;
+        const shade = grassRandom();
+        grassContext.strokeStyle = shade < .5 ? "rgba(34,66,38,.22)" : "rgba(211,220,150,.2)";
+        grassContext.lineWidth = .6 + grassRandom() * 1.1;
+        grassContext.beginPath();
+        grassContext.moveTo(x, y);
+        grassContext.lineTo(x + (grassRandom() - .5) * 2, y - 1 - grassRandom() * 4);
+        grassContext.stroke();
+      }
+      grassTexture.update();
+      grassTexture.uScale = 150;
+      grassTexture.vScale = 150;
+      grassTexture.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+      grassTexture.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
+      grassTexture.anisotropicFilteringLevel = 8;
+      grassMat.albedoTexture = grassTexture;
+      grassMat.albedoColor = BABYLON.Color3.White();
+
+      function createRadialParticleTexture(name, inner, outer) {
+        const texture = new BABYLON.DynamicTexture(name, { width: 64, height: 64 }, scene, false);
+        const context = texture.getContext();
+        const gradient = context.createRadialGradient(32, 32, 1, 32, 32, 31);
+        gradient.addColorStop(0, inner);
+        gradient.addColorStop(1, outer);
+        context.fillStyle = gradient;
+        context.fillRect(0, 0, 64, 64);
+        texture.update();
+        return texture;
+      }
+      const smokeParticleTexture = createRadialParticleTexture("tire-smoke-texture", "rgba(224,235,239,.75)", "rgba(224,235,239,0)");
+      const sparkParticleTexture = createRadialParticleTexture("drift-spark-texture", "rgba(255,244,184,1)", "rgba(255,129,42,0)");
+
       // --- GROUND ---
       const ground = BABYLON.MeshBuilder.CreateGround("ground", { width: 2500, height: 2500 }, scene);
       ground.position.y = -.055;
       ground.material = grassMat;
       ground.isPickable = false;
+      ground.freezeWorldMatrix();
 
       // --- MAP TILES ---
       function addStreetMapTiles() {
@@ -518,6 +804,7 @@
               if (record.texture === texture) {
                 record.material.diffuseTexture = fallbackMapTexture;
                 texture.dispose();
+                record.texture = null;
               }
               if (record.disposed) { record.material.dispose(false, false); record.loading = false; activeLoads--; pumpQueue(); return; }
               loadNextSource(record);
@@ -568,7 +855,10 @@
             if (required.has(key)) continue;
             record.disposed = true;
             record.mesh.dispose(false, false);
-            if (!record.loading) record.material.dispose(false, true);
+            if (!record.loading) {
+              if (record.texture) record.texture.dispose();
+              record.material.dispose(false, false);
+            }
             tiles.delete(key);
           }
           lastCenterX = centerTileX;
@@ -586,10 +876,10 @@
       const skyTexture = new BABYLON.DynamicTexture("twilight-sky", { width: 1024, height: 512 }, scene, false);
       const skyContext = skyTexture.getContext();
       const skyGradient = skyContext.createLinearGradient(0, 0, 0, 512);
-      skyGradient.addColorStop(0, "#0d1424");
-      skyGradient.addColorStop(.45, "#252d44");
-      skyGradient.addColorStop(.75, "#684058");
-      skyGradient.addColorStop(1, "#d9725e");
+      skyGradient.addColorStop(0, christmasMode ? "#071c17" : "#0d1424");
+      skyGradient.addColorStop(.45, christmasMode ? "#123b2b" : "#252d44");
+      skyGradient.addColorStop(.75, christmasMode ? "#682d3b" : "#684058");
+      skyGradient.addColorStop(1, christmasMode ? "#d98459" : "#d9725e");
       skyContext.fillStyle = skyGradient;
       skyContext.fillRect(0, 0, 1024, 512);
       for (let i = 0; i < 240; i++) {
@@ -720,12 +1010,54 @@
         rallywayMeshes.push(dash);
       }
 
-      racewayMeshes.forEach(m => m.isVisible = false);
-      rallywayMeshes.forEach(m => m.isVisible = false);
+      const MAX_SKID_MARKS = 192;
+      const skidMarkMesh = BABYLON.MeshBuilder.CreateBox("skid-mark-instances", { width: .34, height: .012, depth: .82 }, scene);
+      const skidMarkMaterial = material("skid-mark-material", "#17191c", 0, 1);
+      skidMarkMaterial.disableLighting = true;
+      skidMarkMaterial.alpha = .62;
+      skidMarkMesh.material = skidMarkMaterial;
+      skidMarkMesh.isPickable = false;
+      skidMarkMesh.alwaysSelectAsActiveMesh = true;
+      skidMarkMesh.isVisible = false;
+      const skidMarkMatrices = new Float32Array(MAX_SKID_MARKS * 16);
+      skidMarkMesh.thinInstanceSetBuffer("matrix", skidMarkMatrices, 16, false);
+      skidMarkMesh.thinInstanceCount = 0;
+      let skidMarkCursor = 0, skidMarkCount = 0;
+      function addSkidMark(x, z, yaw) {
+        const matrix = BABYLON.Matrix.Compose(
+          BABYLON.Vector3.One(),
+          BABYLON.Quaternion.RotationYawPitchRoll(yaw, 0, 0),
+          new BABYLON.Vector3(x, -.043, z)
+        );
+        skidMarkMatrices.set(matrix.m, skidMarkCursor * 16);
+        skidMarkCursor = (skidMarkCursor + 1) % MAX_SKID_MARKS;
+        skidMarkCount = Math.min(MAX_SKID_MARKS, skidMarkCount + 1);
+        skidMarkMesh.thinInstanceCount = skidMarkCount;
+        skidMarkMesh.thinInstanceBufferUpdated("matrix");
+        skidMarkMesh.isVisible = true;
+      }
+      function clearSkidMarks() {
+        skidMarkMatrices.fill(0);
+        skidMarkCursor = 0;
+        skidMarkCount = 0;
+        skidMarkMesh.thinInstanceCount = 0;
+        skidMarkMesh.thinInstanceBufferUpdated("matrix");
+        skidMarkMesh.isVisible = false;
+      }
+
+      racewayMeshes.forEach(mesh => { mesh.isVisible = false; mesh.freezeWorldMatrix(); });
+      rallywayMeshes.forEach(mesh => { mesh.isVisible = false; mesh.freezeWorldMatrix(); });
 
       // --- STADIUM DECORATION ---
+      const stadiumDecorations = [];
+      const stadiumLights = [];
       function addStadium() {
+        const firstMeshIndex = scene.meshes.length;
         const turfMat = material("stadium-grass", "#326b40", .02, .94);
+        turfMat.diffuseTexture = grassTexture.clone("stadium-grass-detail");
+        turfMat.diffuseTexture.uScale = 18;
+        turfMat.diffuseTexture.vScale = 10;
+        turfMat.diffuseColor = new BABYLON.Color3(.72, .9, .64);
         const fieldLineMat = material("stadium-field-lines", "#edf3dc", 0, .7, true);
         const concrete = material("stadium-concrete", "#737d89", .16, .82);
         const structure = material("stadium-structure", "#303b47", .32, .78);
@@ -846,6 +1178,7 @@
           pointLight.intensity = 440;
           pointLight.range = 260;
           pointLight.diffuse = color("#ffe7b0");
+          stadiumLights.push(pointLight);
         }
 
         const start = BABYLON.MeshBuilder.CreateBox("stadium-start-gantry", { width: 2.2, height: .8, depth: ROAD_WIDTH + 4 }, scene);
@@ -857,8 +1190,11 @@
         startLine.material = lineMat;
         startLine.isPickable = false;
         ovalRing("stadium-led-advertising", 24, 24.7, 1.1, trimMat, 288, bowlPoint).isPickable = false;
+        stadiumDecorations.push(...scene.meshes.slice(firstMeshIndex));
       }
       addStadium();
+      stadiumDecorations.forEach(mesh => { mesh.isVisible = false; mesh.freezeWorldMatrix(); });
+      stadiumLights.forEach(light => light.setEnabled(false));
 
       // --- CAR CREATION ---
       const carShadowMat = material("car-shadow", "#090d12");
@@ -1007,6 +1343,56 @@
         return root;
       }
 
+      function createTireEffects(driver) {
+        const emitter = BABYLON.MeshBuilder.CreateSphere(`${driver.name}-tire-emitter`, { diameter: .01, segments: 3 }, scene);
+        emitter.parent = driver.mesh;
+        emitter.position.y = .34;
+        emitter.isVisible = false;
+        emitter.isPickable = false;
+        const smoke = new BABYLON.ParticleSystem(`${driver.name}-tire-smoke`, 110, scene);
+        smoke.particleTexture = smokeParticleTexture;
+        smoke.emitter = emitter;
+        smoke.minEmitBox = new BABYLON.Vector3(-.86, -.2, 1.05);
+        smoke.maxEmitBox = new BABYLON.Vector3(.86, .04, 1.5);
+        smoke.direction1 = new BABYLON.Vector3(-.5, .45, .2);
+        smoke.direction2 = new BABYLON.Vector3(.5, 1.1, .9);
+        smoke.minEmitPower = .25;
+        smoke.maxEmitPower = .8;
+        smoke.minLifeTime = .35;
+        smoke.maxLifeTime = .8;
+        smoke.minSize = .24;
+        smoke.maxSize = .62;
+        smoke.emitRate = 0;
+        smoke.updateSpeed = .012;
+        smoke.gravity = new BABYLON.Vector3(0, .35, 0);
+        smoke.blendMode = BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+        smoke.start();
+
+        const sparks = new BABYLON.ParticleSystem(`${driver.name}-drift-sparks`, 54, scene);
+        sparks.particleTexture = sparkParticleTexture;
+        sparks.emitter = emitter;
+        sparks.minEmitBox = new BABYLON.Vector3(-.92, -.2, 1.08);
+        sparks.maxEmitBox = new BABYLON.Vector3(.92, .02, 1.46);
+        sparks.direction1 = new BABYLON.Vector3(-1.5, .2, -.8);
+        sparks.direction2 = new BABYLON.Vector3(1.5, 1.1, 1.2);
+        sparks.color1 = new BABYLON.Color4(1, .58, .16, .95);
+        sparks.color2 = new BABYLON.Color4(1, .92, .52, .9);
+        sparks.colorDead = new BABYLON.Color4(1, .25, .05, 0);
+        sparks.minEmitPower = 2.2;
+        sparks.maxEmitPower = 5.5;
+        sparks.minLifeTime = .12;
+        sparks.maxLifeTime = .3;
+        sparks.minSize = .07;
+        sparks.maxSize = .18;
+        sparks.emitRate = 0;
+        sparks.updateSpeed = .01;
+        sparks.gravity = new BABYLON.Vector3(0, -4.5, 0);
+        sparks.blendMode = BABYLON.ParticleSystem.BLENDMODE_ADD;
+        sparks.start();
+        driver.smokeSystem = smoke;
+        driver.sparkSystem = sparks;
+      }
+
       // --- GARAGE UI ---
       const garage = document.getElementById("garage");
       const garageDetails = document.getElementById("garageDetails");
@@ -1058,12 +1444,80 @@
 
       renderGarage();
 
+      const adminDialog = document.getElementById("adminDialog");
+      const adminStatus = document.getElementById("adminStatus");
+      const toggleSpeedCheatButton = document.getElementById("toggleSpeedCheatButton");
+      function closeAdminPanel() {
+        adminDialog.classList.remove("open");
+      }
+      document.getElementById("openAdminButton").addEventListener("click", () => {
+        adminStatus.textContent = "Local sandbox cheats are ready.";
+        adminDialog.classList.add("open");
+      });
+      document.getElementById("closeAdminButton").addEventListener("click", closeAdminPanel);
+      adminDialog.addEventListener("click", event => { if (event.target === adminDialog) closeAdminPanel(); });
+      document.getElementById("grantCreditsButton").addEventListener("click", () => {
+        credits += 10_000;
+        saveGarage();
+        renderGarage();
+        adminStatus.textContent = "10,000 credits added to this browser's save.";
+      });
+      document.getElementById("unlockCarsButton").addEventListener("click", () => {
+        carSpecs.forEach((_car, index) => ownedCars.add(index));
+        saveGarage();
+        renderGarage();
+        adminStatus.textContent = "Every car is now unlocked in this browser.";
+      });
+      toggleSpeedCheatButton.addEventListener("click", () => {
+        adminCheats.superSpeed = !adminCheats.superSpeed;
+        toggleSpeedCheatButton.textContent = `Super speed: ${adminCheats.superSpeed ? "ON" : "OFF"}`;
+        toggleSpeedCheatButton.setAttribute("aria-pressed", String(adminCheats.superSpeed));
+        adminStatus.textContent = adminCheats.superSpeed
+          ? "Super speed enabled for local and free-drive sessions."
+          : "Super speed disabled.";
+      });
+
+      window.addEventListener("message", event => {
+        if (window.parent === window || event.source !== window.parent || event.origin !== location.origin) return;
+        const message = event.data;
+        if (!message || message.type !== "christmas-advent-claim" ||
+            !Number.isInteger(message.day) || message.day < 1 || message.day > 24 ||
+            !Number.isInteger(message.year)) return;
+        const today = new Date();
+        if (today.getMonth() !== 11 || message.year !== today.getFullYear() || message.day > today.getDate()) return;
+        const claimKey = `${message.year}-${message.day}`;
+        if (adventAwardedDays.has(claimKey)) {
+          event.source.postMessage({ type: "christmas-advent-awarded", day: message.day, year: message.year, credits: 0, duplicate: true }, location.origin);
+          return;
+        }
+        adventAwardedDays.add(claimKey);
+        try {
+          localStorage.setItem("fullThrottleAdventAwardsV1", JSON.stringify([...adventAwardedDays]));
+        } catch (error) {
+          adventAwardedDays.delete(claimKey);
+          adminStatus.textContent = "Could not save this advent reward in browser storage.";
+          console.warn("Advent reward could not be saved.", error);
+          event.source.postMessage({ type: "christmas-advent-error", day: message.day, year: message.year }, location.origin);
+          return;
+        }
+        credits += adventRewards[message.day - 1];
+        saveGarage();
+        renderGarage();
+        event.source.postMessage({ type: "christmas-advent-awarded", day: message.day, year: message.year, credits: adventRewards[message.day - 1] }, location.origin);
+      });
+
       // --- DRIVER MANAGEMENT ---
-      function makeDriver({ name, specIndex, progress = 0, lane = 0, isPlayer = false, playerTwo = false, skill = .78, freeWorld = false, worldX = 0, worldZ = 0, yaw = 0 }) {
+      function makeDriver({ name, specIndex, progress = 0, lane = 0, isPlayer = false, playerTwo = false, remote = false, networkId = "", skill = .78, freeWorld = false, worldX = 0, worldZ = 0, yaw = 0 }) {
         const spec = carSpecs[specIndex % carSpecs.length];
         const mesh = makeCar(name, spec.color, isPlayer ? .9 : .77);
-        const driver = { name, spec, mesh, progress, lane, speed: 0, isPlayer, playerTwo, skill, finished: false, finishTime: 0, gear: 1, freeWorld, worldX, worldZ, yaw, driftAngle: 0 };
+        const driver = {
+          name, spec, mesh, progress, lane, speed: 0, isPlayer, playerTwo, remote, networkId,
+          localHuman: isPlayer && !remote && !playerTwo, input: { steer: 0, throttle: false, brake: false, drift: false },
+          skill, finished: false, finishTime: 0, gear: 1, freeWorld, worldX, worldZ, yaw, driftAngle: 0,
+          driftCharge: 0, isDrifting: false, boostTimer: 0, boostStrength: 0, skidTimer: 0
+        };
         drivers.push(driver);
+        if (isPlayer && !remote) createTireEffects(driver);
         return driver;
       }
 
@@ -1078,17 +1532,27 @@
         driver.mesh.rotation.y = point.yaw + driver.driftAngle;
       }
 
-      function resetRace() {
+      function clearDrivers() {
         drivers.forEach(driver => {
+          driver.smokeSystem?.dispose();
+          driver.sparkSystem?.dispose();
           driver.mesh.dispose(false, false);
           driver.mesh.metadata.paintMaterial.dispose();
         });
         drivers.length = 0;
-        raceMode = document.getElementById("raceMode").value;
-        selectedTrack = document.getElementById("trackChoice").value;
+      }
+
+      function resetRace(modeOverride = null) {
+        clearDrivers();
+        clearSkidMarks();
+        raceMode = modeOverride || document.getElementById("raceMode").value;
+        selectedTrack = raceMode === "online" && onlineRoom ? onlineRoom.track : document.getElementById("trackChoice").value;
         const isFreeWorld = raceMode === "free";
+        const showStadium = !isFreeWorld && selectedTrack === "stadium";
         racewayMeshes.forEach(mesh => { mesh.isVisible = !isFreeWorld && selectedTrack === "stadium"; });
         rallywayMeshes.forEach(mesh => { mesh.isVisible = !isFreeWorld && selectedTrack === "rally"; });
+        stadiumDecorations.forEach(mesh => { mesh.isVisible = showStadium; });
+        stadiumLights.forEach(light => light.setEnabled(showStadium));
         // Difficulty scaling: higher base for rally, then scale with track
         difficulty = selectedTrack === "rally" ? 1.1 : 1.0;
         if (isFreeWorld) {
@@ -1098,10 +1562,32 @@
           followCamera(0, -220, 0, performance.now(), 1.1, 0, true);
           return;
         }
-        makeDriver({ name: carSpecs[selectedCar].name, specIndex: selectedCar, progress: .012, lane: raceMode === "local" ? 2.5 : 0, isPlayer: true });
+        makeDriver({
+          name: raceMode === "online" ? playerDisplayName() : carSpecs[selectedCar].name,
+          specIndex: selectedCar,
+          progress: .012,
+          lane: raceMode === "local" ? 2.5 : 0,
+          isPlayer: true,
+          networkId: raceMode === "online" ? onlinePeer.id : ""
+        });
         if (raceMode === "local") makeDriver({ name: "PLAYER 2", specIndex: 2, progress: 0, lane: -2.5, isPlayer: true, playerTwo: true });
-        const botCount = raceMode === "local" ? 4 : 5;
-        const used = new Set([selectedCar, 2]);
+        let onlineIndex = 0;
+        if (raceMode === "online") {
+          for (const [peerId, player] of onlinePlayers) {
+            onlineIndex++;
+            player.driver = makeDriver({
+              name: player.name,
+              specIndex: player.specIndex,
+              progress: -.012 * onlineIndex,
+              lane: onlineIndex % 2 ? 2.4 : -2.4,
+              isPlayer: true,
+              remote: true,
+              networkId: peerId
+            });
+          }
+        }
+        const botCount = raceMode === "local" ? 4 : raceMode === "online" ? Math.max(0, 5 - onlinePlayers.size) : 5;
+        const used = new Set([selectedCar, 2, ...[...onlinePlayers.values()].map(player => player.specIndex)]);
         for (let i = 0; i < botCount; i++) {
           let spec = (i + 1) % carSpecs.length;
           while (used.has(spec)) spec = (spec + 1) % carSpecs.length;
@@ -1126,9 +1612,40 @@
       const countdown = document.getElementById("countdown");
       const gearDisplay = document.getElementById("gearDisplay");
       const speedDisplay = document.getElementById("speedDisplay");
+      const driftChargeBar = document.getElementById("driftChargeBar");
+      const driftPercent = document.getElementById("driftPercent");
+      const driftMeter = document.getElementById("driftMeter");
+      const driftStatus = document.getElementById("driftStatus");
       const leaderboard = document.getElementById("leaderboard");
       const cameraButtons = [...document.querySelectorAll(".camera-button")];
+      const lobbyDialog = document.getElementById("lobbyDialog");
+      const roomBrowser = document.getElementById("roomBrowser");
+      const activeRoomPanel = document.getElementById("activeRoom");
+      const lobbyStatus = document.getElementById("lobbyStatus");
+      const publicRooms = document.getElementById("publicRooms");
+      const roomCodeInput = document.getElementById("roomCode");
+      const playerNameInput = document.getElementById("playerName");
+      const activeRoomName = document.getElementById("activeRoomName");
+      const activeRoomVisibility = document.getElementById("activeRoomVisibility");
+      const activeRoomCode = document.getElementById("activeRoomCode");
+      const roomRoster = document.getElementById("roomRoster");
+      const startOnlineRaceButton = document.getElementById("startOnlineRaceButton");
       let cameraMode = "chase";
+      const cameraTargetScratch = BABYLON.Vector3.Zero();
+
+      function updateDriftHud(driver) {
+        const charge = Math.round(Math.max(0, Math.min(1, driver?.driftCharge || 0)) * 100);
+        driftChargeBar.style.width = `${charge}%`;
+        driftPercent.textContent = `${charge}%`;
+        driftMeter.setAttribute("aria-valuenow", String(charge));
+        driftStatus.textContent = driver?.boostTimer > 0
+          ? "BOOST ACTIVE"
+          : driver?.isDrifting
+            ? "DRIFTING · KEEP IT TIGHT"
+            : charge > 0
+              ? "RELEASE SHIFT TO BOOST"
+              : "SHIFT + STEER TO CHARGE";
+      }
 
       function setCameraMode(mode) {
         cameraMode = mode;
@@ -1136,9 +1653,17 @@
       }
 
       function followCamera(targetX, targetZ, heading, now, targetHeight = 1.1, dt = 1 / 60, snap = false) {
+        const activeDriver = drivers.find(driver => driver.localHuman) || drivers.find(driver => driver.isPlayer && !driver.remote);
+        const speedRatio = activeDriver ? Math.min(1, activeDriver.speed / activeDriver.spec.maxSpeed) : 0;
+        const targetFov = .8 + speedRatio * .12 + (activeDriver?.boostTimer > 0 ? .035 : 0);
+        const fovBlend = 1 - Math.exp(-5 * dt);
+        camera.fov += (targetFov - camera.fov) * fovBlend;
         const chaseAlpha = Math.PI / 2 - heading;
         let alpha = chaseAlpha, beta = .94, radius = 20;
         let focusX = targetX, focusY = targetHeight, focusZ = targetZ;
+        if (raceMode !== "free" && selectedTrack === "rally" && speedRatio > .25) {
+          focusY += Math.sin(now * .035) * .035 * speedRatio;
+        }
         if (cameraMode === "hood") {
           focusX -= Math.sin(heading) * 2.8;
           focusY = 1.45;
@@ -1156,18 +1681,20 @@
         } else {
           radius = drivers.find(d => d.isPlayer && !d.playerTwo)?.speed > 130 ? 24 : 20;
         }
-        const target = new BABYLON.Vector3(focusX, focusY, focusZ);
+        cameraTargetScratch.copyFromFloats(focusX, focusY, focusZ);
         if (snap) {
-          camera.setTarget(target);
+          camera.setTarget(cameraTargetScratch);
           camera.alpha = alpha;
           camera.beta = beta;
           camera.radius = radius;
+          camera.fov = targetFov;
           return;
         }
         const positionBlend = 1 - Math.exp(-18 * dt);
         const rotationBlend = 1 - Math.exp(-14 * dt);
-        camera.setTarget(BABYLON.Vector3.Lerp(camera.getTarget(), target, positionBlend));
-        const angleDelta = ((alpha - camera.alpha + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+        const cameraTarget = camera.getTarget();
+        BABYLON.Vector3.LerpToRef(cameraTarget, cameraTargetScratch, positionBlend, cameraTarget);
+        const angleDelta = Math.atan2(Math.sin(alpha - camera.alpha), Math.cos(alpha - camera.alpha));
         camera.alpha += angleDelta * rotationBlend;
         camera.beta += (beta - camera.beta) * rotationBlend;
         camera.radius += (radius - camera.radius) * rotationBlend;
@@ -1214,8 +1741,8 @@
       modelDialog.addEventListener("click", event => { if (event.target === modelDialog) closeSketchfabModels(); });
 
       // --- GAME FLOW ---
-      function startRace() {
-        resetRace();
+      function startRace(modeOverride = null) {
+        resetRace(modeOverride);
         menu.classList.add("hidden");
         hud.classList.add("visible");
         const freeWorld = raceMode === "free";
@@ -1234,34 +1761,465 @@
           countdownAt = performance.now();
           raceStartedAt = countdownAt + 3500;
           countdown.textContent = "3";
-          updateLeaderboard();
+          updateLeaderboard(true);
         }
       }
 
       function showGarage() {
         raceState = "menu";
+        silenceGameAudio();
+        touch.clear();
+        keys.clear();
+        drivers.forEach(driver => {
+          driver.isDrifting = false;
+          if (driver.smokeSystem) driver.smokeSystem.emitRate = 0;
+          if (driver.sparkSystem) driver.sparkSystem.emitRate = 0;
+        });
+        updateDriftHud(null);
         hud.classList.remove("visible");
         menu.classList.remove("hidden");
+        if (onlineRoom) void leaveOnlineRoom();
       }
 
       document.getElementById("startButton").addEventListener("click", startRace);
       document.getElementById("garageButton").addEventListener("click", showGarage);
 
+      function setLobbyStatus(message, isError = false) {
+        lobbyStatus.textContent = message;
+        lobbyStatus.classList.toggle("error", isError);
+      }
+
+      async function onlineRequest(path, method = "GET", body = null, token = null) {
+        const headers = { Accept: "application/json" };
+        if (body) headers["Content-Type"] = "application/json";
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const response = await fetch(path, {
+          method,
+          headers,
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const text = await response.text();
+        let result;
+        try {
+          result = text ? JSON.parse(text) : {};
+        } catch {
+          throw new Error("Online rooms need the Full Throttle server. Start it with npm start.");
+        }
+        if (!response.ok) throw new Error(result.error || `Room server returned ${response.status}.`);
+        return result;
+      }
+
+      function playerDisplayName() {
+        return playerNameInput.value.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 24) || "Street Racer";
+      }
+
+      async function createOnlinePeer() {
+        if (typeof window.Peer !== "function") throw new Error("PeerJS could not load. Check your internet connection and reload.");
+        const config = await onlineRequest("/api/config");
+        return new Promise((resolve, reject) => {
+          const peer = new window.Peer(undefined, {
+            host: config.peer.host,
+            port: config.peer.port,
+            path: config.peer.path,
+            secure: config.peer.secure,
+            config: { iceServers: config.iceServers }
+          });
+          const timeout = setTimeout(() => finish(new Error("Timed out connecting to the PeerJS server.")), 15_000);
+          const onOpen = () => {
+            clearTimeout(timeout);
+            peer.off("open", onOpen);
+            peer.off("error", onError);
+            peer.on("error", error => setLobbyStatus(`PeerJS: ${error.message || "connection error"}`, true));
+            resolve(peer);
+          };
+          const onError = error => {
+            clearTimeout(timeout);
+            peer.off("open", onOpen);
+            peer.off("error", onError);
+            peer.destroy();
+            reject(new Error(error.message || "Could not connect to the PeerJS server."));
+          };
+          const finish = error => {
+            peer.off("open", onOpen);
+            peer.off("error", onError);
+            peer.destroy();
+            reject(error);
+          };
+          peer.on("open", onOpen);
+          peer.on("error", onError);
+        });
+      }
+
+      function updateRoomPanel(room) {
+        roomBrowser.hidden = Boolean(room);
+        activeRoomPanel.hidden = !room;
+        if (!room) return;
+        activeRoomName.textContent = room.name;
+        activeRoomVisibility.textContent = room.visibility === "private" ? "PRIVATE · INVITE ONLY" : "PUBLIC ROOM";
+        activeRoomCode.textContent = `${room.visibility === "private" ? "INVITE CODE" : "ROOM CODE"}: ${room.code || room.id}`;
+        roomRoster.textContent = `${room.players}/${room.maxPlayers} RACERS · ${room.members.join(" · ")}`;
+        startOnlineRaceButton.hidden = !onlineHost;
+        startOnlineRaceButton.disabled = !onlineHost || onlinePlayers.size === 0;
+        startOnlineRaceButton.textContent = onlinePlayers.size ? "Start online race" : "Waiting for a racer";
+      }
+
+      async function refreshActiveRoom() {
+        if (!onlineRoom) return;
+        const response = await onlineRequest(
+          `/api/rooms/${encodeURIComponent(onlineRoom.id)}`,
+          "GET",
+          null,
+          onlineHost ? onlineToken : null
+        );
+        onlineRoom = response.room;
+        if (onlineHost && Array.isArray(response.membersWithPeerIds)) {
+          onlineAuthorizedPeerIds.clear();
+          response.membersWithPeerIds.forEach(member => onlineAuthorizedPeerIds.add(member.peerId));
+        }
+        updateRoomPanel(onlineRoom);
+      }
+
+      function startOnlineTimers() {
+        clearInterval(onlineHeartbeat);
+        clearInterval(onlineRoomPoll);
+        onlineHeartbeat = setInterval(() => {
+          if (!onlineRoom || !onlineToken) return;
+          onlineRequest(`/api/rooms/${encodeURIComponent(onlineRoom.id)}/heartbeat`, "POST", { token: onlineToken })
+            .catch(error => setLobbyStatus(error.message, true));
+        }, 10_000);
+        onlineRoomPoll = setInterval(() => {
+          if (!onlineRoom || !lobbyDialog.classList.contains("open")) return;
+          refreshActiveRoom().catch(error => setLobbyStatus(error.message, true));
+        }, 4_000);
+      }
+
+      async function hostOnlineRoom(visibility) {
+        if (onlineActionPending || onlinePeer || onlineRoom) return;
+        onlineActionPending = true;
+        let peer = null;
+        let created = null;
+        setLobbyStatus("Connecting to the global race server…");
+        try {
+          peer = await createOnlinePeer();
+          onlinePeer = peer;
+          onlineHost = true;
+          peer.on("connection", connection => attachHostConnection(connection));
+          peer.on("disconnected", () => {
+            setLobbyStatus("PeerJS signal interrupted; reconnecting…", true);
+            if (!peer.destroyed) peer.reconnect();
+          });
+          created = await onlineRequest("/api/rooms", "POST", {
+            visibility,
+            track: document.getElementById("trackChoice").value,
+            peerId: peer.id,
+            name: playerDisplayName()
+          });
+          onlineRoom = created.room;
+          onlineToken = created.token;
+          onlineAuthorizedPeerIds.add(peer.id);
+          updateRoomPanel(onlineRoom);
+          startOnlineTimers();
+          setLobbyStatus(visibility === "private"
+            ? `Private room ready. Share code ${onlineRoom.code} with your racers.`
+            : "Public room created and listed. Invite racers or wait for players to join.");
+        } catch (error) {
+          if (created?.room && created.token) {
+            await onlineRequest(`/api/rooms/${encodeURIComponent(created.room.id)}/leave`, "POST", { token: created.token })
+              .catch(cleanupError => console.warn("Could not remove the failed room.", cleanupError));
+          }
+          if (peer && !peer.destroyed) peer.destroy();
+          onlinePeer = null;
+          onlineRoom = null;
+          onlineToken = null;
+          onlineHost = false;
+          setLobbyStatus(error.message, true);
+        } finally {
+          onlineActionPending = false;
+        }
+      }
+
+      async function acceptOnlinePlayer(connection, message) {
+        if (!onlineHost || !onlineRoom || raceState !== "menu") {
+          connection.send({ type: "reject", message: "This room is not accepting players." });
+          connection.close();
+          return;
+        }
+        try {
+          const response = await onlineRequest(
+            `/api/rooms/${encodeURIComponent(onlineRoom.id)}`,
+            "GET",
+            null,
+            onlineToken
+          );
+          onlineAuthorizedPeerIds.clear();
+          response.membersWithPeerIds.forEach(member => onlineAuthorizedPeerIds.add(member.peerId));
+          const member = response.membersWithPeerIds.find(player => player.peerId === connection.peer);
+          if (!member || onlinePlayers.size >= 5) {
+            connection.send({ type: "reject", message: "Join this room using its public listing or invite code." });
+            connection.close();
+            return;
+          }
+          const specIndex = Number.isInteger(message.specIndex) && message.specIndex >= 0 && message.specIndex < carSpecs.length
+            ? message.specIndex
+            : 0;
+          onlinePlayers.set(connection.peer, {
+            connection,
+            name: member.name,
+            specIndex,
+            driver: null
+          });
+          connection.send({ type: "accepted", name: member.name });
+          await refreshActiveRoom();
+          setLobbyStatus(`${member.name} joined the room.`);
+        } catch (error) {
+          setLobbyStatus(error.message, true);
+          connection.close();
+        }
+      }
+
+      function removeOnlinePlayer(peerId) {
+        const player = onlinePlayers.get(peerId);
+        if (!player) return;
+        if (player.driver) {
+          if (raceState === "menu") {
+            const driverIndex = drivers.indexOf(player.driver);
+            if (driverIndex >= 0) drivers.splice(driverIndex, 1);
+            player.driver.smokeSystem?.dispose();
+            player.driver.sparkSystem?.dispose();
+            player.driver.mesh.dispose(false, false);
+            player.driver.mesh.metadata.paintMaterial.dispose();
+          } else {
+            player.driver.finished = true;
+            player.driver.speed = 0;
+          }
+        }
+        onlinePlayers.delete(peerId);
+        if (onlineHost && onlineRoom) {
+          refreshActiveRoom().catch(error => setLobbyStatus(error.message, true));
+        }
+      }
+
+      function attachHostConnection(connection) {
+        connection.on("data", message => {
+          if (!message || typeof message !== "object") return;
+          if (message.type === "hello") {
+            void acceptOnlinePlayer(connection, message);
+            return;
+          }
+          const player = onlinePlayers.get(connection.peer);
+          if (player?.driver && message.type === "input") {
+            const steer = Number(message.steer);
+            player.driver.input = {
+              steer: Number.isFinite(steer) ? Math.max(-1, Math.min(1, steer)) : 0,
+              throttle: message.throttle === true,
+              brake: message.brake === true,
+              drift: message.drift === true
+            };
+          } else if (message.type === "leave") {
+            removeOnlinePlayer(connection.peer);
+          }
+        });
+        connection.on("close", () => removeOnlinePlayer(connection.peer));
+        connection.on("error", error => setLobbyStatus(`Player connection: ${error.message || "disconnected"}`, true));
+      }
+
+      async function joinOnlineRoom(code) {
+        if (onlineActionPending || onlinePeer || onlineRoom) return;
+        onlineActionPending = true;
+        let peer = null;
+        let joined = null;
+        setLobbyStatus("Connecting to the room…");
+        try {
+          peer = await createOnlinePeer();
+          onlinePeer = peer;
+          joined = await onlineRequest(`/api/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`, "POST", {
+            peerId: peer.id,
+            name: playerDisplayName()
+          });
+          onlineRoom = joined.room;
+          onlineToken = joined.token;
+          onlineHost = false;
+          const connection = peer.connect(joined.hostPeerId, { reliable: true });
+          onlineGuestConnection = connection;
+          connection.on("data", handleGuestMessage);
+          connection.on("close", () => {
+            if (onlineRoom) setLobbyStatus("The host connection closed. Leave the room or try again.", true);
+          });
+          connection.on("error", error => setLobbyStatus(`Room connection: ${error.message || "failed"}`, true));
+          await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error("Timed out connecting to the room host.")), 15_000);
+            connection.on("open", () => {
+              clearTimeout(timeout);
+              connection.send({ type: "hello", name: playerDisplayName(), specIndex: selectedCar });
+              resolve();
+            });
+          });
+          startOnlineTimers();
+          await refreshActiveRoom();
+          setLobbyStatus("Connected. Waiting for the host to start the race.");
+        } catch (error) {
+          if (joined?.room && joined.token) {
+            await onlineRequest(`/api/rooms/${encodeURIComponent(joined.room.id)}/leave`, "POST", { token: joined.token })
+              .catch(cleanupError => console.warn("Could not release the failed room reservation.", cleanupError));
+          }
+          if (peer && !peer.destroyed) peer.destroy();
+          onlinePeer = null;
+          onlineRoom = null;
+          onlineToken = null;
+          onlineGuestConnection = null;
+          setLobbyStatus(error.message, true);
+        } finally {
+          onlineActionPending = false;
+        }
+      }
+
+      function handleGuestMessage(message) {
+        if (!message || typeof message !== "object") return;
+        if (message.type === "snapshot") onlineSnapshot = message;
+        else if (message.type === "accepted") setLobbyStatus(`Joined as ${message.name}. Waiting for the host to start.`);
+        else if (message.type === "reject") {
+          setLobbyStatus(message.message || "The host rejected the connection.", true);
+          void leaveOnlineRoom();
+        }
+      }
+
+      async function refreshPublicRooms() {
+        try {
+          const response = await onlineRequest("/api/rooms");
+          publicRooms.replaceChildren();
+          if (!response.rooms.length) {
+            const empty = document.createElement("div");
+            empty.className = "room-empty";
+            empty.textContent = "No public rooms yet. Host one and invite your friends.";
+            publicRooms.appendChild(empty);
+            return;
+          }
+          response.rooms.forEach(room => {
+            const row = document.createElement("div");
+            row.className = "room-row";
+            const info = document.createElement("div");
+            info.className = "room-row-info";
+            const name = document.createElement("span");
+            name.textContent = room.name;
+            const detail = document.createElement("small");
+            detail.textContent = `${room.players}/${room.maxPlayers} racers · ${room.track.toUpperCase()}`;
+            info.append(name, detail);
+            const joinButton = document.createElement("button");
+            joinButton.className = "showcase-button";
+            joinButton.type = "button";
+            joinButton.textContent = "Join";
+            joinButton.addEventListener("click", () => joinOnlineRoom(room.code || room.id));
+            row.append(info, joinButton);
+            publicRooms.appendChild(row);
+          });
+        } catch (error) {
+          publicRooms.replaceChildren();
+          setLobbyStatus(error.message, true);
+        }
+      }
+
+      async function startOnlineRace() {
+        if (!onlineHost || !onlineRoom || onlinePlayers.size === 0) return;
+        try {
+          await onlineRequest(`/api/rooms/${encodeURIComponent(onlineRoom.id)}/state`, "POST", {
+            token: onlineToken,
+            status: "playing"
+          });
+          onlineGuestStarted = false;
+          onlineGuestAwarded = false;
+          onlineGuestReward = 0;
+          startRace("online");
+          lobbyDialog.classList.remove("open");
+        } catch (error) {
+          setLobbyStatus(error.message, true);
+        }
+      }
+
+      async function leaveOnlineRoom() {
+        const room = onlineRoom;
+        const token = onlineToken;
+        const peer = onlinePeer;
+        clearInterval(onlineHeartbeat);
+        clearInterval(onlineRoomPoll);
+        onlineHeartbeat = null;
+        onlineRoomPoll = null;
+        onlinePlayers.clear();
+        onlineAuthorizedPeerIds.clear();
+        onlineRoom = null;
+        onlineToken = null;
+        onlinePeer = null;
+        onlineGuestConnection = null;
+        onlineSnapshot = null;
+        onlineHost = false;
+        onlineGuestStarted = false;
+        onlineGuestAwarded = false;
+        if (peer && !peer.destroyed) peer.destroy();
+        updateRoomPanel(null);
+        if (room && token) {
+          try {
+            await onlineRequest(`/api/rooms/${encodeURIComponent(room.id)}/leave`, "POST", { token });
+          } catch (error) {
+            console.warn("Could not notify the room server that this player left.", error);
+          }
+        }
+      }
+
+      async function refreshInvite() {
+        if (!onlineRoom) return;
+        try {
+          await navigator.clipboard.writeText(`${location.origin}${location.pathname}?room=${onlineRoom.code || onlineRoom.id}`);
+          setLobbyStatus("Invite link copied.");
+        } catch (error) {
+          setLobbyStatus(`Could not copy the invite link: ${error.message}`, true);
+        }
+      }
+
+      document.getElementById("openLobbyButton").addEventListener("click", () => {
+        lobbyDialog.classList.add("open");
+        if (onlineRoom) refreshActiveRoom().catch(error => setLobbyStatus(error.message, true));
+        else refreshPublicRooms();
+      });
+      document.getElementById("closeLobbyButton").addEventListener("click", () => lobbyDialog.classList.remove("open"));
+      document.getElementById("hostPublicButton").addEventListener("click", () => hostOnlineRoom("public"));
+      document.getElementById("hostPrivateButton").addEventListener("click", () => hostOnlineRoom("private"));
+      document.getElementById("joinCodeButton").addEventListener("click", () => joinOnlineRoom(roomCodeInput.value));
+      document.getElementById("refreshRoomsButton").addEventListener("click", refreshPublicRooms);
+      document.getElementById("copyInviteButton").addEventListener("click", refreshInvite);
+      document.getElementById("startOnlineRaceButton").addEventListener("click", startOnlineRace);
+      document.getElementById("leaveRoomButton").addEventListener("click", () => {
+        leaveOnlineRoom().then(refreshPublicRooms);
+      });
+      lobbyDialog.addEventListener("click", event => {
+        if (event.target === lobbyDialog) lobbyDialog.classList.remove("open");
+      });
+      const inviteCode = new URLSearchParams(location.search).get("room");
+      if (inviteCode) roomCodeInput.value = inviteCode.toUpperCase().slice(0, 8);
+
       // --- KEYBOARD & TOUCH ---
       document.addEventListener("keydown", event => {
-        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+        const editing = event.target instanceof HTMLElement && (
+          event.target.isContentEditable || event.target.matches("input, textarea, select")
+        );
+        if (editing && event.key !== "Escape") return;
+        if (!editing && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
         keys.add(event.key.toLowerCase());
-        if (event.key === "Escape" && modelDialog.classList.contains("open")) closeSketchfabModels();
+        if (event.key === "Escape" && lobbyDialog.classList.contains("open")) lobbyDialog.classList.remove("open");
+        else if (event.key === "Escape" && modelDialog.classList.contains("open")) closeSketchfabModels();
+        else if (event.key === "Escape" && adminDialog.classList.contains("open")) closeAdminPanel();
         else if (event.key === "Escape") showGarage();
-        if (event.key.toLowerCase() === "c") cycleCamera();
-        const viewIndex = Number(event.key) - 1;
+        if (!editing && event.key.toLowerCase() === "c") cycleCamera();
+        const viewIndex = editing ? -1 : Number(event.key) - 1;
         if (viewIndex >= 0 && viewIndex < cameraModes.length) setCameraMode(cameraModes[viewIndex]);
       });
       document.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
       document.querySelectorAll(".touch-controls button").forEach(button => {
         const control = button.dataset.control;
-        button.addEventListener("pointerdown", event => { event.preventDefault(); touch.add(control); });
-        for (const eventName of ["pointerup", "pointercancel", "pointerleave"]) {
+        button.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          touch.add(control);
+        });
+        for (const eventName of ["pointerup", "pointercancel"]) {
           button.addEventListener(eventName, () => touch.delete(control));
         }
       });
@@ -1271,38 +2229,90 @@
         const rightKey = driver.playerTwo ? "arrowright" : "d";
         const accelKey = driver.playerTwo ? "arrowup" : "w";
         const brakeKey = driver.playerTwo ? "arrowdown" : "s";
-        if (driver.playerTwo) return { steer: (keys.has(leftKey) ? 1 : 0) - (keys.has(rightKey) ? 1 : 0), throttle: keys.has(accelKey), brake: keys.has(brakeKey) };
+        if (driver.playerTwo) return {
+          steer: (keys.has(leftKey) ? 1 : 0) - (keys.has(rightKey) ? 1 : 0),
+          throttle: keys.has(accelKey),
+          brake: keys.has(brakeKey),
+          drift: keys.has("shift") || touch.has("drift")
+        };
         const sharedKeyboard = raceMode !== "local";
         return {
           steer: (keys.has(leftKey) || touch.has("left") ? 1 : 0) - (keys.has(rightKey) || touch.has("right") ? 1 : 0),
           throttle: keys.has(accelKey) || (sharedKeyboard && keys.has("arrowup")) || touch.has("accelerate"),
-          brake: keys.has(brakeKey) || (sharedKeyboard && keys.has("arrowdown")) || touch.has("brake")
+          brake: keys.has(brakeKey) || (sharedKeyboard && keys.has("arrowdown")) || touch.has("brake"),
+          drift: keys.has("shift") || touch.has("drift")
         };
       }
 
-      // --- FREE DRIVE (physics with mass and grip) ---
+      function updateVehiclePhysics(driver, input, dt) {
+        const spec = driver.spec;
+        const mass = spec.mass || 1;
+        const speedRatio = Math.min(1, driver.speed / spec.maxSpeed);
+        const superSpeed = adminCheats.superSpeed && raceMode !== "online";
+        const boostActive = driver.boostTimer > 0;
+        if (input.throttle) driver.speed += spec.accel * 42 / mass * (superSpeed ? 1.35 : 1) * (boostActive ? 1.12 : 1) * dt;
+        else driver.speed -= (4 + driver.speed * .028) * dt;
+        if (input.brake) driver.speed -= 132 / mass * dt;
+        if (boostActive) driver.speed += 28 * driver.boostStrength * dt;
+
+        const wantsDrift = input.drift && Math.abs(input.steer) > .12 && driver.speed > 32;
+        if (driver.isDrifting && !wantsDrift) {
+          const releasedCharge = driver.driftCharge;
+          if (releasedCharge >= .18) {
+            driver.boostStrength = .07 + releasedCharge * .15;
+            driver.boostTimer = .65 + releasedCharge * 1.05;
+            if (driver.localHuman || driver.playerTwo) playBoostSound();
+          }
+          driver.driftCharge = 0;
+        }
+        if (wantsDrift) {
+          const chargeRate = (.28 + Math.min(.55, speedRatio * .55)) * (spec.drift || 1);
+          driver.driftCharge = Math.min(1, driver.driftCharge + chargeRate * dt);
+        }
+        driver.isDrifting = wantsDrift;
+        const activeBoost = driver.boostTimer > 0;
+        const maxSpeed = spec.maxSpeed * (superSpeed ? 1.45 : 1) * (activeBoost ? 1 + driver.boostStrength : 1);
+        driver.speed = Math.max(0, Math.min(maxSpeed, driver.speed));
+        driver.boostTimer = Math.max(0, driver.boostTimer - dt);
+        if (driver.boostTimer === 0) driver.boostStrength = 0;
+
+        const driftTarget = input.steer
+          ? -input.steer * speedRatio * (wantsDrift ? .38 * spec.drift : .12 * spec.handling)
+          : 0;
+        const driftBlend = 1 - Math.exp(-dt * (wantsDrift ? 8 : 13));
+        driver.driftAngle += (driftTarget - driver.driftAngle) * driftBlend;
+        if (driver.smokeSystem) driver.smokeSystem.emitRate = wantsDrift ? 38 + driver.driftCharge * 48 : 0;
+        if (driver.sparkSystem) driver.sparkSystem.emitRate = wantsDrift ? 22 + driver.driftCharge * 42 : 0;
+        if (driver.localHuman || driver.playerTwo) updateGameAudio(driver, input);
+      }
+
+      function updateDriftSkids(driver, dt) {
+        if (!driver.isDrifting || raceMode === "free") return;
+        driver.skidTimer += dt;
+        if (driver.skidTimer < .075) return;
+        driver.skidTimer %= .075;
+        const point = trackPoint(driver.progress, driver.lane);
+        const yaw = point.yaw + driver.driftAngle;
+        const cos = Math.cos(yaw), sin = Math.sin(yaw);
+        for (const side of [-1, 1]) {
+          const localX = side * .76, localZ = 1.22;
+          addSkidMark(point.x + localX * cos + localZ * sin, point.z - localX * sin + localZ * cos, yaw);
+        }
+      }
+
+      // --- FREE DRIVE ---
       function updateFreeDrive(dt) {
         const driver = drivers.find(item => item.isPlayer);
         if (!driver) return;
         const input = getInput(driver);
-        const mass = driver.spec.mass || 1.0;
-        const grip = driver.spec.grip || 0.95;
-        
-        // Physics with mass affecting acceleration
-        if (input.throttle) driver.speed += (driver.spec.accel * 55 / mass) * dt;
-        else driver.speed -= (13 / mass) * dt;
-        if (input.brake) driver.speed -= (100 / mass) * dt;
-
-        driver.speed = Math.max(0, Math.min(driver.spec.maxSpeed, driver.speed));
-        
-        // Steering with grip affecting turn rate
-        const steering = input.steer * (.12 + driver.speed * .0024) * grip * dt;
-        driver.yaw += steering * (driver.speed < 5 ? .55 : 1);
-
+        updateVehiclePhysics(driver, input, dt);
+        const speedRatio = Math.min(1, driver.speed / driver.spec.maxSpeed);
+        const steering = input.steer * (.08 + speedRatio * .92) * driver.spec.handling;
+        driver.yaw += steering * (driver.isDrifting ? 1.16 * driver.spec.drift : .76 + driver.spec.grip * .24) * dt;
         const distance = driver.speed / 3.6 * dt;
         const nextX = driver.worldX - Math.sin(driver.yaw) * distance;
         const nextZ = driver.worldZ - Math.cos(driver.yaw) * distance;
-        if (nextZ > updateMapTiles.northWorldLimit || nextZ < updateMapTiles.southWorldLimit) {
+        if (nextX < -1200 || nextX > 1200 || nextZ > updateMapTiles.northWorldLimit || nextZ < updateMapTiles.southWorldLimit) {
           driver.speed = Math.max(0, driver.speed - 45 * dt);
         } else {
           driver.worldX = nextX;
@@ -1314,7 +2324,7 @@
         const gear = shiftGear(driver);
         speedDisplay.textContent = Math.round(driver.speed);
         gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
-
+        updateDriftHud(driver);
         followCamera(driver.worldX, driver.worldZ, driver.yaw, performance.now(), 1.1, dt);
       }
 
@@ -1328,16 +2338,20 @@
       }
 
       // --- RACE LEADERBOARD & UPDATE ---
-      function updateLeaderboard() {
+      let lastLeaderboardUpdate = -Infinity;
+      function updateLeaderboard(force = false) {
+        const now = performance.now();
+        if (!force && now - lastLeaderboardUpdate < 200) return;
+        lastLeaderboardUpdate = now;
         const ranked = [...drivers].sort((a, b) => b.progress - a.progress);
-        const playerRank = ranked.findIndex(driver => driver.isPlayer && !driver.playerTwo) + 1;
+        const playerRank = ranked.findIndex(driver => driver.localHuman) + 1;
         document.getElementById("positionDisplay").textContent = `${playerRank} / ${drivers.length}`;
         leaderboard.innerHTML = ranked.map((driver, index) => {
           const label = driver.playerTwo ? "PLAYER 2" : driver.name;
           const playerClass = driver.isPlayer ? " player" : "";
           return `<div class="leader-row${playerClass}"><span>${index + 1}. ${label}</span><span>${Math.max(0, Math.floor(driver.progress * LAPS * 100))}%</span></div>`;
         }).join("");
-        const player = drivers.find(driver => driver.isPlayer && !driver.playerTwo);
+        const player = drivers.find(driver => driver.localHuman);
         const lap = Math.min(LAPS, Math.floor(Math.max(0, player.progress) * LAPS) + 1);
         document.getElementById("lapDisplay").textContent = `LAP ${lap} / ${LAPS}`;
       }
@@ -1360,25 +2374,20 @@
         for (const driver of drivers) {
           if (driver.finished) continue;
           if (driver.isPlayer) {
-            const input = getInput(driver);
-            const handling = driver.spec.handling;
-            const mass = driver.spec.mass || 1.0;
-            const grip = driver.spec.grip || 0.95;
-            
-            if (input.throttle) driver.speed += (driver.spec.accel * 50 / mass) * dt;
-            else driver.speed -= (17 / mass) * dt;
-            if (input.brake) driver.speed -= (94 / mass) * dt;
-            driver.speed = Math.max(0, Math.min(driver.spec.maxSpeed, driver.speed));
-            
-            // Drift effect based on speed and drift stat
-            const steeringScale = .06 + driver.speed / 3000;
-            const driftFactor = input.steer !== 0 ? (driver.spec.drift || 1.0) * (driver.speed / 200) : 0;
-            driver.driftAngle = BABYLON.Scalar.Lerp(driver.driftAngle, -input.steer * driftFactor * 0.15, 0.08);
-            driver.lane += input.steer * steeringScale * handling * grip * dt * 60;
-            
+            const input = driver.remote ? driver.input : getInput(driver);
+            updateVehiclePhysics(driver, input, dt);
+            const speedRatio = Math.min(1, driver.speed / driver.spec.maxSpeed);
+            const lateralGrip = driver.isDrifting
+              ? .72 + driver.spec.drift * .24
+              : .72 + driver.spec.grip * .32;
+            driver.lane += input.steer * (1.3 + speedRatio * 3.6) * driver.spec.handling * lateralGrip * dt;
             if (Math.abs(driver.lane) > ROAD_WIDTH * .44) {
               driver.lane = Math.sign(driver.lane) * ROAD_WIDTH * .44;
               driver.speed = Math.max(0, driver.speed - 22 * dt);
+            }
+            if (driver.localHuman) {
+              speedDisplay.textContent = Math.round(driver.speed);
+              updateDriftHud(driver);
             }
           } else {
             const target = 148 + driver.skill * 45 + Math.sin(now / 1700 + driver.progress * 28) * 7;
@@ -1390,10 +2399,7 @@
           }
 
           const gear = shiftGear(driver);
-          if (driver.isPlayer && !driver.playerTwo) {
-            speedDisplay.textContent = Math.round(driver.speed);
-            gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
-          }
+          if (driver.localHuman) gearDisplay.textContent = driver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
 
           const speedKmPerSecond = driver.speed / 3.6;
           const distanceFraction = speedKmPerSecond * dt / trackLengths[selectedTrack];
@@ -1411,7 +2417,8 @@
           if (driver.progress >= LAPS) {
             driver.finished = true;
             driver.finishTime = elapsed;
-            if (driver.isPlayer && !driver.playerTwo && !finished) {
+            if (driver.localHuman && !finished) {
+              silenceGameAudio();
               finished = true;
               const place = 1 + drivers.filter(other => other !== driver && other.progress > driver.progress).length;
               const reward = 500 + Math.max(0, drivers.length - place) * 150;
@@ -1423,19 +2430,203 @@
             }
           }
           updateDriverMesh(driver);
+          updateDriftSkids(driver, dt);
         }
         updateLeaderboard();
 
-        const leadPlayer = drivers.find(driver => driver.isPlayer && !driver.playerTwo);
+        const leadPlayer = drivers.find(driver => driver.localHuman);
         const point = trackPoint(leadPlayer.progress, leadPlayer.lane);
+        followCamera(point.x, point.z, point.yaw, now, .6, dt);
+        if (raceMode === "online" && drivers.length && drivers.every(driver => driver.finished)) raceState = "finished";
+      }
+
+      function publishOnlineSnapshot(now) {
+        const snapshot = {
+          type: "snapshot",
+          state: raceState,
+          track: selectedTrack,
+          elapsed: raceState === "racing" || raceState === "finished" ? Math.max(0, now - raceStartedAt) : 0,
+          countdownRemaining: Math.max(0, 3500 - (now - countdownAt)),
+          drivers: drivers.map((driver, index) => ({
+            networkId: driver.networkId || `bot-${index}`,
+            name: driver.name,
+            specIndex: carSpecs.indexOf(driver.spec),
+            progress: driver.progress,
+            lane: driver.lane,
+            speed: driver.speed,
+            driftAngle: driver.driftAngle,
+            driftCharge: driver.driftCharge,
+            isDrifting: driver.isDrifting,
+            boostTimer: driver.boostTimer,
+            finished: driver.finished
+          }))
+        };
+        for (const player of onlinePlayers.values()) {
+          if (!player.connection.open) continue;
+          try {
+            player.connection.send(snapshot);
+          } catch (error) {
+            console.warn("Could not send race state to a player.", error);
+          }
+        }
+      }
+
+      function beginOnlineGuestRace(snapshot) {
+        if (!snapshot.drivers.some(driver => driver.networkId === onlinePeer?.id)) return;
+        clearDrivers();
+        raceMode = "online";
+        selectedTrack = snapshot.track;
+        racewayMeshes.forEach(mesh => { mesh.isVisible = selectedTrack === "stadium"; });
+        rallywayMeshes.forEach(mesh => { mesh.isVisible = selectedTrack === "rally"; });
+        const showStadium = selectedTrack === "stadium";
+        stadiumDecorations.forEach(mesh => { mesh.isVisible = showStadium; });
+        stadiumLights.forEach(light => light.setEnabled(showStadium));
+        for (const state of snapshot.drivers) {
+          const local = state.networkId === onlinePeer.id;
+          const specIndex = Number.isInteger(state.specIndex) && state.specIndex >= 0 && state.specIndex < carSpecs.length
+            ? state.specIndex
+            : 0;
+          const driver = makeDriver({
+            name: state.name,
+            specIndex,
+            progress: state.progress,
+            lane: state.lane,
+            isPlayer: local,
+            remote: !local,
+            networkId: state.networkId
+          });
+          driver.speed = state.speed;
+          driver.driftAngle = state.driftAngle;
+          driver.driftCharge = state.driftCharge || 0;
+          driver.isDrifting = state.isDrifting === true;
+          driver.boostTimer = state.boostTimer || 0;
+          if (driver.smokeSystem) driver.smokeSystem.emitRate = driver.isDrifting ? 62 : 0;
+          if (driver.sparkSystem) driver.sparkSystem.emitRate = driver.isDrifting ? 46 : 0;
+          driver.finished = state.finished;
+          updateDriverMesh(driver);
+        }
+        menu.classList.add("hidden");
+        hud.classList.add("visible");
+        hud.classList.remove("free-world");
+        raceState = "online-guest";
+        onlineGuestStarted = true;
+        onlineGuestAwarded = false;
+        onlineGuestReward = 0;
+        finished = false;
+        countdown.style.fontSize = "";
+        document.querySelector(".position-card .field-label").textContent = "Race position";
+        setCameraMode("chase");
+        const localDriver = drivers.find(driver => driver.localHuman);
+        const point = trackPoint(localDriver.progress, localDriver.lane);
+        followCamera(point.x, point.z, point.yaw, performance.now(), .6, 0, true);
+        updateLeaderboard(true);
+      }
+
+      function updateOnlineGuest(dt, now) {
+        const snapshot = onlineSnapshot;
+        if (!snapshot || !["countdown", "racing", "finished"].includes(snapshot.state)) return;
+        if (!onlineGuestStarted) beginOnlineGuestRace(snapshot);
+        if (!onlineGuestStarted) return;
+
+        for (const state of snapshot.drivers) {
+          let driver = drivers.find(item => item.networkId === state.networkId);
+          if (!driver) {
+            const specIndex = Number.isInteger(state.specIndex) && state.specIndex >= 0 && state.specIndex < carSpecs.length
+              ? state.specIndex
+              : 0;
+            driver = makeDriver({
+              name: state.name,
+              specIndex,
+              progress: state.progress,
+              lane: state.lane,
+              networkId: state.networkId,
+              remote: true
+            });
+          }
+          driver.progress = BABYLON.Scalar.Lerp(driver.progress, state.progress, Math.min(1, dt * 12));
+          driver.lane = BABYLON.Scalar.Lerp(driver.lane, state.lane, Math.min(1, dt * 12));
+          driver.speed = BABYLON.Scalar.Lerp(driver.speed, state.speed, Math.min(1, dt * 12));
+          driver.driftAngle = state.driftAngle;
+          driver.driftCharge = state.driftCharge || 0;
+          driver.isDrifting = state.isDrifting === true;
+          driver.boostTimer = state.boostTimer || 0;
+          if (driver.smokeSystem) driver.smokeSystem.emitRate = driver.isDrifting ? 62 : 0;
+          if (driver.sparkSystem) driver.sparkSystem.emitRate = driver.isDrifting ? 46 : 0;
+          driver.finished = state.finished;
+          updateDriverMesh(driver);
+          if (driver.networkId === onlinePeer?.id) updateDriftSkids(driver, dt);
+        }
+
+        const localDriver = drivers.find(driver => driver.localHuman);
+        if (!localDriver) return;
+        updateLeaderboard();
+        speedDisplay.textContent = Math.round(localDriver.speed);
+        updateDriftHud(localDriver);
+        if (localDriver.finished) silenceGameAudio();
+        else updateGameAudio(localDriver, getInput(localDriver));
+        const gear = shiftGear(localDriver);
+        gearDisplay.textContent = localDriver.speed < 4 ? "N · IDLE" : `${gear} · ${["", "CITY", "SPORT", "RACE", "PRO", "MAX"][gear]}`;
+
+        if (localDriver.finished && !onlineGuestAwarded) {
+          silenceGameAudio();
+          const place = 1 + snapshot.drivers.filter(driver => driver.networkId !== localDriver.networkId && driver.progress > localDriver.progress).length;
+          const reward = 500 + Math.max(0, snapshot.drivers.length - place) * 150;
+          credits += reward;
+          onlineGuestReward = reward;
+          onlineGuestAwarded = true;
+          finished = true;
+          saveGarage();
+          renderGarage();
+        }
+
+        if (onlineGuestAwarded) {
+          countdown.textContent = `FINISH · +${onlineGuestReward.toLocaleString()} CR`;
+          countdown.style.fontSize = "clamp(34px, 7vw, 88px)";
+        } else if (snapshot.state === "countdown") {
+          const elapsed = 3500 - snapshot.countdownRemaining;
+          countdown.textContent = elapsed < 1000 ? "3" : elapsed < 2000 ? "2" : elapsed < 3000 ? "1" : "GO!";
+        } else if (snapshot.state === "finished") {
+          countdown.textContent = "RACE COMPLETE";
+        } else {
+          countdown.textContent = "";
+          const minutes = Math.floor(snapshot.elapsed / 60000);
+          const seconds = Math.floor(snapshot.elapsed / 1000) % 60;
+          const tenths = Math.floor(snapshot.elapsed / 100) % 10;
+          document.getElementById("timerDisplay").textContent = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${tenths}`;
+        }
+
+        const point = trackPoint(localDriver.progress, localDriver.lane);
         followCamera(point.x, point.z, point.yaw, now, .6, dt);
       }
 
       // --- RENDER LOOP ---
+      const SIMULATION_STEP = 1 / 60;
+      let simulationAccumulator = 0;
       engine.runRenderLoop(() => {
-        const dt = Math.min(engine.getDeltaTime() / 1000, .04);
-        if (raceState === "free") updateFreeDrive(dt);
-        if (raceState === "racing" || raceState === "countdown") updateRace(dt, performance.now());
+        const frameDt = Math.min(engine.getDeltaTime() / 1000, .1);
+        const now = performance.now();
+        simulationAccumulator = Math.min(simulationAccumulator + frameDt, .1);
+        while (simulationAccumulator >= SIMULATION_STEP) {
+          const stepNow = performance.now();
+          if (raceState === "free") updateFreeDrive(SIMULATION_STEP);
+          if (raceState === "racing" || raceState === "countdown") updateRace(SIMULATION_STEP, stepNow);
+          simulationAccumulator -= SIMULATION_STEP;
+        }
+        if (raceState === "online-guest") {
+          updateOnlineGuest(frameDt, now);
+          if (onlineGuestStarted && onlineGuestConnection?.open && now - onlineLastInputAt >= 50) {
+            const localDriver = drivers.find(driver => driver.localHuman);
+            if (localDriver) {
+              const input = getInput(localDriver);
+              onlineGuestConnection.send({ type: "input", ...input });
+            }
+            onlineLastInputAt = now;
+          }
+        }
+        if (onlineHost && raceMode === "online" && ["countdown", "racing", "finished"].includes(raceState) && now - onlineLastSnapshotAt >= 100) {
+          publishOnlineSnapshot(now);
+          onlineLastSnapshotAt = now;
+        }
         scene.render();
       });
       window.addEventListener("resize", () => engine.resize());

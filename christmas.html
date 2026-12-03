@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10241c">
+  <title>Full Throttle · Holiday Rally</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --pine: #12392b;
+      --red: #c83a4b;
+      --gold: #f0c86b;
+      --snow: #f5f7ef;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #071510; color: var(--snow); }
+    button, a { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    #gameFrame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+    .holiday-bar {
+      position: fixed; z-index: 5; top: 14px; right: 18px; display: flex; align-items: center; gap: 10px;
+      padding: 8px; border: 1px solid rgba(240,200,107,.35); border-radius: 6px;
+      background: rgba(8,24,17,.88); box-shadow: 0 8px 30px rgba(0,0,0,.32); backdrop-filter: blur(12px);
+    }
+    .holiday-title { padding: 0 7px; color: var(--gold); font-size: 10px; font-weight: 900; letter-spacing: .14em; }
+    .holiday-button, .home-link {
+      display: inline-flex; min-height: 38px; align-items: center; justify-content: center; padding: 0 13px;
+      border: 1px solid rgba(255,255,255,.22); border-radius: 3px; background: rgba(255,255,255,.06);
+      color: var(--snow); font-size: 10px; font-weight: 850; letter-spacing: .1em; text-decoration: none; text-transform: uppercase;
+    }
+    .holiday-button { border-color: rgba(240,200,107,.55); background: linear-gradient(135deg, #a9283e, #762235); }
+    .holiday-button:hover, .home-link:hover { border-color: var(--gold); color: var(--gold); }
+    .calendar-overlay[hidden] { display: none; }
+    .calendar-overlay {
+      position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 18px;
+      background: rgba(2,10,7,.76); backdrop-filter: blur(9px);
+    }
+    .calendar-dialog {
+      width: min(760px, 100%); max-height: min(850px, 94vh); overflow: auto;
+      border: 1px solid rgba(240,200,107,.45); border-radius: 9px;
+      background: radial-gradient(ellipse at 50% 0, rgba(28,85,58,.65), transparent 58%), #0b1c15;
+      box-shadow: 0 24px 90px rgba(0,0,0,.6);
+    }
+    .calendar-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px 14px; }
+    .eyebrow { color: #e9878a; font-size: 9px; font-weight: 900; letter-spacing: .2em; text-transform: uppercase; }
+    h1 { margin: 6px 0 0; color: var(--gold); font-size: clamp(24px, 5vw, 36px); letter-spacing: -.04em; }
+    .calendar-intro { padding: 0 24px 16px; color: #c6d4cb; font-size: 12px; line-height: 1.6; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 0 24px 18px; }
+    .calendar-day {
+      position: relative; display: grid; min-height: 78px; align-content: space-between; justify-items: start; gap: 5px;
+      padding: 9px; overflow: hidden; border: 1px solid rgba(220,237,224,.19); border-radius: 5px;
+      background: linear-gradient(145deg, rgba(20,66,45,.8), rgba(11,38,27,.88)); text-align: left;
+      transition: transform .16s, border-color .16s, filter .16s;
+    }
+    .calendar-day:not(:disabled):hover { transform: translateY(-2px); border-color: var(--gold); filter: brightness(1.16); }
+    .calendar-day:disabled { cursor: default; opacity: .58; }
+    .calendar-day.is-ready { border-color: rgba(240,200,107,.75); background: linear-gradient(145deg, rgba(133,38,54,.88), rgba(48,27,30,.95)); }
+    .calendar-day.is-claimed { border-color: rgba(114,211,147,.45); background: rgba(20,61,42,.66); }
+    .day-number { color: var(--gold); font-size: 20px; font-weight: 950; line-height: 1; }
+    .day-reward { color: #e8eee8; font-size: 9px; font-weight: 800; letter-spacing: .05em; }
+    .day-state { color: #b6c8bc; font-size: 8px; font-weight: 850; letter-spacing: .08em; }
+    .calendar-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 24px 20px; }
+    .calendar-status { min-height: 18px; color: #c7d7cc; font-size: 11px; line-height: 1.5; }
+    .close-button { min-height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 3px; background: rgba(255,255,255,.06); font-size: 10px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+    .close-button:hover { border-color: var(--gold); color: var(--gold); }
+    @media (max-width: 560px) {
+      .holiday-bar { top: 8px; right: 8px; gap: 5px; padding: 5px; }
+      .holiday-title { display: none; }
+      .holiday-button, .home-link { min-height: 34px; padding: 0 9px; font-size: 9px; }
+      .calendar-overlay { padding: 8px; }
+      .calendar-header { padding: 18px 15px 10px; }
+      .calendar-intro { padding: 0 15px 12px; font-size: 11px; }
+      .calendar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 15px 14px; }
+      .calendar-day { min-height: 68px; padding: 7px; }
+      .calendar-footer { align-items: flex-end; padding: 0 15px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <iframe id="gameFrame" src="/?christmas=1" title="Full Throttle holiday racing game" allow="autoplay"></iframe>
+  <header class="holiday-bar">
+    <span class="holiday-title">FULL THROTTLE · WINTER EVENT</span>
+    <button id="openCalendarButton" class="holiday-button" type="button">Open advent calendar</button>
+    <a class="home-link" href="/">Standard game</a>
+  </header>
+
+  <div id="calendarOverlay" class="calendar-overlay" hidden>
+    <section class="calendar-dialog" role="dialog" aria-modal="true" aria-labelledby="calendarTitle">
+      <header class="calendar-header">
+        <div>
+          <div class="eyebrow">24 days · 24 little rewards</div>
+          <h1 id="calendarTitle">Holiday Advent Garage</h1>
+        </div>
+        <button id="closeCalendarButton" class="close-button" type="button" aria-label="Close advent calendar">Close ×</button>
+      </header>
+      <p class="calendar-intro">Open one door each day in December and collect credits for your garage. Rewards are saved in this browser; the game must be served from the same site for credits to transfer.</p>
+      <div id="calendarGrid" class="calendar-grid" aria-label="Advent calendar days"></div>
+      <footer class="calendar-footer">
+        <div id="calendarStatus" class="calendar-status" role="status" aria-live="polite"></div>
+        <span class="eyebrow">Merry racing</span>
+      </footer>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const rewards = [250, 250, 300, 250, 350, 300, 400, 300, 350, 350, 400, 400, 450, 450, 500, 450, 500, 500, 550, 550, 600, 650, 750, 1500];
+      const storageKey = "fullThrottleAdventClaimsV1";
+      const gameFrame = document.getElementById("gameFrame");
+      const overlay = document.getElementById("calendarOverlay");
+      const grid = document.getElementById("calendarGrid");
+      const status = document.getElementById("calendarStatus");
+      const openButton = document.getElementById("openCalendarButton");
+      const claims = new Set();
+      const pendingClaims = new Set();
+      let gameReady = false;
+      let previousFocus = null;
+      try {
+        const savedClaims = JSON.parse(localStorage.getItem(storageKey) || "[]");
+        if (Array.isArray(savedClaims)) savedClaims.forEach(key => {
+          if (typeof key === "string" && /^\d{4}-(?:[1-9]|1\d|2[0-4])$/.test(key)) claims.add(key);
+        });
+      } catch (error) {
+        console.warn("Advent claims could not be loaded from browser storage.", error);
+        status.textContent = "Saved calendar progress could not be loaded.";
+      }
+
+      function currentDate() {
+        return new Date();
+      }
+
+      function saveClaims() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify([...claims]));
+        } catch (error) {
+          console.warn("Advent claims could not be saved in browser storage.", error);
+          status.textContent = "Reward received, but calendar claim could not be saved in browser storage.";
+        }
+      }
+
+      function renderCalendar() {
+        const now = currentDate();
+        const year = now.getFullYear();
+        const openThrough = now.getMonth() === 11 ? Math.min(24, now.getDate()) : 0;
+        grid.replaceChildren();
+        rewards.forEach((reward, index) => {
+          const day = index + 1;
+          const key = `${year}-${day}`;
+          const claimed = claims.has(key);
+          const pending = pendingClaims.has(key);
+          const isOpen = day <= openThrough;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `calendar-day${isOpen && !claimed ? " is-ready" : ""}${claimed ? " is-claimed" : ""}`;
+          button.disabled = claimed || pending || !isOpen || !gameReady;
+          button.setAttribute("aria-label", `December ${day}: ${claimed ? "claimed" : pending ? "sending reward" : isOpen ? `claim ${reward} credits` : "locked"}`);
+          const number = document.createElement("span");
+          number.className = "day-number";
+          number.textContent = String(day).padStart(2, "0");
+          const rewardLabel = document.createElement("span");
+          rewardLabel.className = "day-reward";
+          rewardLabel.textContent = `+${reward.toLocaleString()} CR`;
+          const state = document.createElement("span");
+          state.className = "day-state";
+          state.textContent = claimed ? "CLAIMED" : pending ? "SENDING…" : isOpen ? gameReady ? "OPEN · CLAIM" : "LOADING GAME" : "LOCKED";
+          button.append(number, rewardLabel, state);
+          button.addEventListener("click", () => claimDay(day, year, key));
+          grid.appendChild(button);
+        });
+        if (openThrough === 0 && !status.textContent) status.textContent = "Calendar doors unlock daily from December 1.";
+      }
+
+      function claimDay(day, year, key) {
+        const now = currentDate();
+        if (!gameReady || now.getMonth() !== 11 || year !== now.getFullYear() || day > now.getDate() || claims.has(key)) return;
+        pendingClaims.add(key);
+        status.textContent = `Day ${day} opened. Sending ${rewards[day - 1].toLocaleString()} credits to your garage…`;
+        gameFrame.contentWindow.postMessage({ type: "christmas-advent-claim", day, year }, location.origin);
+        renderCalendar();
+      }
+
+      function openCalendar() {
+        previousFocus = document.activeElement;
+        overlay.hidden = false;
+        renderCalendar();
+        document.getElementById("closeCalendarButton").focus();
+      }
+      function closeCalendar() {
+        overlay.hidden = true;
+        if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      }
+
+      openButton.addEventListener("click", openCalendar);
+      document.getElementById("closeCalendarButton").addEventListener("click", closeCalendar);
+      overlay.addEventListener("click", event => { if (event.target === overlay) closeCalendar(); });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !overlay.hidden) {
+          event.preventDefault();
+          closeCalendar();
+        }
+      });
+      window.addEventListener("message", event => {
+        if (event.source !== gameFrame.contentWindow || event.origin !== location.origin) return;
+        if (event.data?.type === "christmas-advent-awarded") {
+          const { day, year, credits } = event.data;
+          if (!Number.isInteger(day) || day < 1 || day > 24 || !Number.isInteger(year) || !Number.isFinite(credits) || credits < 0) return;
+          const key = `${year}-${day}`;
+          pendingClaims.delete(key);
+          claims.add(key);
+          saveClaims();
+          status.textContent = credits > 0
+            ? `Day ${day} added ${credits.toLocaleString()} credits to your garage.`
+            : `Day ${day} was already claimed in this browser.`;
+          renderCalendar();
+        } else if (event.data?.type === "christmas-advent-error") {
+          const { day, year } = event.data;
+          if (!Number.isInteger(day) || !Number.isInteger(year)) return;
+          pendingClaims.delete(`${year}-${day}`);
+          status.textContent = "The game could not save that reward. Check browser storage and try again.";
+          renderCalendar();
+        }
+      });
+      gameFrame.addEventListener("load", () => {
+        gameReady = true;
+        renderCalendar();
+      }, { once: true });
+      if (gameFrame.contentDocument?.readyState === "complete") {
+        gameReady = true;
+        renderCalendar();
+      }
+      renderCalendar();
+    })();
+  </script>
+</body>
+</html>
